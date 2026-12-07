@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["webapp/**", "data/handball.db"]
+    paths: ["webapp/**", "data/handball.db", ".github/workflows/**"]
 
 permissions:
   contents: write
@@ -34,7 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout unterstuetzt keine SHA-256-Repositories -> direkt klonen
+      - name: Repository holen
+        run: git clone -q --depth 50 --branch main "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -60,7 +62,7 @@ jobs:
             # Zwischenzeitlich wurde vom PC gepusht: dessen Stand uebernehmen (enthaelt z. B.
             # zusammengefuehrte Spielerinnen) und die Aktualisierung darauf wiederholen.
             echo "Push abgelehnt - uebernehme neuesten Stand und wiederhole."
-            git fetch -q origin main && git reset -q --hard origin/main
+            git fetch -q --depth 50 origin main && git reset -q --hard origin/main
           done
           exit 1
 
@@ -72,9 +74,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
+      # actions/checkout unterstuetzt keine SHA-256-Repositories -> direkt klonen
+      - name: Repository holen
+        run: git clone -q --depth 50 --branch main "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
       - name: Seite zusammenstellen
         run: mkdir _site && cp webapp/index.html webapp/data.json _site/ && touch _site/.nojekyll
       - uses: actions/configure-pages@v5
