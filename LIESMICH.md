@@ -108,11 +108,11 @@ Sie zeigt nur an; Aktualisieren und Zusammenführen bleiben in der lokalen Anwen
 Dafür gibt es die **WebApp** (siehe oben) – sie läuft in jedem Browser. Eine eigene Mac-Version gibt es
 nicht mehr; die Datenpflege (Aktualisieren, Spielerinnen zusammenführen, Export) erfolgt am Windows-PC.
 
-## GitHub (automatische tägliche Aktualisierung)
+## GitHub (automatische Aktualisierung am Wochenende)
 
 Der Ordner ist ein Git-Repository und mit GitHub verbunden (öffentlich).
 
-- **Jede Nacht** (ca. 4:30 Uhr) lädt GitHub neue Spielberichte der aktuellen Saison, speichert die Datenbank
+- **Sonntag und Montag früh** (ca. 4:30 Uhr, im Sommer 5:30 Uhr; GitHub startet oft etwas später) lädt GitHub neue Spielberichte der aktuellen Saison, speichert die Datenbank
   im Repository und veröffentlicht die WebApp auf **GitHub Pages** neu – ohne dass der PC laufen muss.
   Gespeichert wird nur, wenn es wirklich neue Spiele, Ergebnisse oder Berichte gibt.
 - Sofort aktualisieren: auf GitHub *Actions → Daten aktualisieren → Run workflow*.

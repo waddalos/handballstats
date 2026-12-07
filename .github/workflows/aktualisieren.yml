@@ -1,6 +1,6 @@
-# Taegliche Aktualisierung der Handball-Datenbank und Veroeffentlichung der WebApp (GitHub Pages).
+# Automatische Aktualisierung der Handball-Datenbank und Veroeffentlichung der WebApp (GitHub Pages).
 #
-# - Jede Nacht: neue Spielberichte der aktuellen Saison laden, WebApp-Daten exportieren,
+# - Sonntag + Montag frueh: neue Spielberichte der aktuellen Saison laden, WebApp-Daten exportieren,
 #   Datenbank + data.json ins Repository zurueckspeichern, Seite neu veroeffentlichen.
 # - Manuell: Reiter "Actions" -> "Daten aktualisieren" -> "Run workflow".
 # - Nach einem Push vom PC (z. B. nach dem Zusammenfuehren von Spielerinnen) wird nur die Seite
@@ -9,7 +9,7 @@ name: Daten aktualisieren
 
 on:
   schedule:
-    - cron: "30 3 * * *"    # taeglich 03:30 UTC (04:30/05:30 Uhr deutscher Zeit)
+    - cron: "30 3 * * 0,1"  # Sonntag + Montag 03:30 UTC (04:30 Winterzeit / 05:30 Sommerzeit)
   workflow_dispatch:
   push:
     branches: [main]
