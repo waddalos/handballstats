@@ -55,11 +55,28 @@ with st.sidebar:
     else:
         # neueste Saison zuerst; zuletzt gewaehlte Liga wird in der Datenbank gemerkt (meta: ui_liga)
         lg = lg.sort_values(["season", "name"], ascending=[False, True])
-        labels = {int(r.id): f"{r.name} ({r.season or ''})" for r in lg.itertuples()}
-        ids = list(labels)
+        lg["season"] = lg["season"].fillna("")
         saved = con.execute("SELECT value FROM meta WHERE key='ui_liga'").fetchone()
-        start = ids.index(int(saved[0])) if saved and saved[0].isdigit() and int(saved[0]) in ids else 0
-        league_id = st.selectbox("Liga", ids, index=start, format_func=labels.get)
+        saved_id = int(saved[0]) if saved and saved[0].isdigit() and int(saved[0]) in set(lg.id) else int(lg.id.iloc[0])
+        saved_row = lg[lg.id == saved_id].iloc[0]
+        # erst Saison, dann die Ligen dieser Saison
+        seasons = list(dict.fromkeys(lg.season))
+        if len(seasons) > 1:
+            if st.session_state.get("_sea_prev") is None:
+                st.session_state["sea_sel"] = saved_row.season
+            season = st.selectbox("Saison", seasons, key="sea_sel")
+        else:
+            season = seasons[0]
+        in_season = lg[lg.season == season]
+        names = {int(r.id): r.name for r in in_season.itertuples()}
+        ids = list(names)
+        if season == saved_row.season:
+            start = ids.index(saved_id)
+        else:  # Saison gewechselt: gleichnamige Liga bevorzugen
+            same = [i for i in ids if names[i] == saved_row["name"]]
+            start = ids.index(same[0]) if same else 0
+        st.session_state["_sea_prev"] = season
+        league_id = st.selectbox("Liga", ids, index=start, format_func=names.get, key=f"lg_sel_{season}")
         if not saved or saved[0] != str(league_id):
             con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('ui_liga', ?)", (str(league_id),))
             con.commit()

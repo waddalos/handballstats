@@ -74,7 +74,8 @@ h2{font-size:30px;margin:26px 0 10px}h3{font-size:22px;margin:0 0 8px}
 .vl li.g{font-weight:600}.vl li.m{color:var(--or)}
 .warn{background:light-dark(#fff3e8,#2a1c10);border-left:3px solid var(--or);padding:8px 12px;border-radius:4px;font-size:14px;margin:8px 0}
 .muted{color:var(--mut);font-size:14px}
-.lgsel{margin-top:12px;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.45);max-width:100%}
+.lgrow{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px}.lglab{display:flex;flex-direction:column;gap:3px;font-size:.78rem;opacity:.9;max-width:100%}
+.lgsel{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.45);max-width:100%}
 .lgsel option{color:#101a2b;background:#fff}
 a.lnk{color:var(--blue);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .vl li.click{cursor:pointer}.vl li.click:hover{background:var(--soft)}
@@ -468,7 +469,7 @@ function go(tab){if(location.hash==="#"+tab)show();else location.hash=tab;window
 
 document.addEventListener("change",e=>{
   const id=e.target.id,v=e.target.value;if(!id)return;
-  if(id==="lgSel")setLeague(v);else if(id==="tmT"){setSel("tmT",v);setSel("tmG",0)}else if(id==="plT"){setSel("plT",v);setSel("pid",0)}else if(id==="plP")setSel("pid",v);else setSel(id,v);
+  if(id==="lgSel")setLeague(v);else if(id==="seaSel"){const c=D.leagues.filter(l=>l.season===v);setLeague((c.find(l=>l.name===L.name)||c[0]).id)}else if(id==="tmT"){setSel("tmT",v);setSel("tmG",0)}else if(id==="plT"){setSel("plT",v);setSel("pid",0)}else if(id==="plP")setSel("pid",v);else setSel(id,v);
   show();
 });
 document.addEventListener("input",e=>{if(e.target.id==="tsQ"){setSel("tsQ",e.target.value);renderScorers();const i=$("tsQ");i.focus();i.setSelectionRange(i.value.length,i.value.length)}});
@@ -495,7 +496,10 @@ function header(){
   const up=(L.updated||D.generated||"").replace("T"," ").slice(0,16);
   $("title").textContent=L.name;
   $("stand").textContent=`Saison ${L.season} · ${L.nReports} Spielberichte · Stand ${up.slice(8,10)}.${up.slice(5,7)}.${up.slice(0,4)} ${up.slice(11)}`;
-  $("lgwrap").innerHTML=D.leagues.length>1?`<select id="lgSel" class="lgsel" aria-label="Liga und Saison">${D.leagues.map(l=>opt(l.id,`${l.name} · ${l.season}`,L.id)).join("")}</select>`:"";
+  const seasons=[...new Set(D.leagues.map(l=>l.season))],inSeason=D.leagues.filter(l=>l.season===L.season);
+  $("lgwrap").innerHTML=D.leagues.length>1?`<div class="lgrow">`+
+    (seasons.length>1?`<label class="lglab">Saison<select id="seaSel" class="lgsel">${seasons.map(x=>opt(x,x,L.season)).join("")}</select></label>`:"")+
+    `<label class="lglab">Liga<select id="lgSel" class="lgsel">${inSeason.map(l=>opt(l.id,l.name,L.id)).join("")}</select></label></div>`:"";
   $("kpis").innerHTML=[[played.length+"/"+L.nGames,"Spiele"],[nf(goals),"Tore"],[nf(goals/Math.max(1,played.length),1),"Tore je Spiel"],[pct(sm/sma*100),"7m-Quote Liga"]].map(([v,l])=>`<div class="kpi"><span class="fig-n">${v}</span><span class="lb">${l}</span></div>`).join("");
 }
 /* Liga wird per Name+Saison gemerkt (bleibt gueltig, auch wenn sich interne Nummern aendern) */
