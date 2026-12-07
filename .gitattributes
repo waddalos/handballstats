@@ -1,0 +1,15 @@
+# Datenbank und Export sind Daten, keine Texte zum Zusammenfuehren
+*.db binary
+webapp/data.json -diff merge=binary
+
+# Windows-Startdateien brauchen CRLF
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# alles andere mit LF
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.yml text eol=lf
+*.txt text eol=lf

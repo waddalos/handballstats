@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handballstatistik Oberliga</title>
+<meta name="claude:search" content="Handball-Statistik für Frauen-Ligen: Torschützinnen, 7m-Schützinnen, Team- und Kaderübersicht, Head-to-Head-Vergleich, Strafen sowie Über- und Unterzahl. Auswahl von Liga und Saison, sortierbare Tabellen, Liniendiagramme und einklappbare Abschnitte, für Handy und Desktop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a club statistician's sheet, dense and exact
+   IDEA the hall scoreboard and the printed stat sheet from the Kampfgericht table
+   PICTURE ranked scorer rows with two-tone bars: field goals in court blue, 7m in orange
+   COLOUR white ground, court blue band #1b4fa0, 7m orange #f26a1b, ink #101a2b; night #0c131f
+   TYPE Barlow Condensed for figures and titles, Barlow for text
+   LAYOUT blue band with title + key figures, sticky tab row, one working view per tab; phone: stacked, minor columns hidden */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c131f);--ink:light-dark(#101a2b,#e7ecf4);--mut:light-dark(#5a6578,#97a3b6);--line:light-dark(#e3e7ee,#223047);--soft:light-dark(#f3f6fa,#131d2d);--band:light-dark(#1b4fa0,#123a78);--blue:light-dark(#1b4fa0,#5b8fe0);--or:light-dark(#f26a1b,#f5843f);--bandink:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+.band{background:var(--band);color:var(--bandink);padding:clamp(20px,3vw,36px) 0 clamp(18px,2.5vw,28px)}
+.head{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between}
+.head h1{font-size:clamp(32px,5vw,50px)}
+.head p{margin:6px 0 0;opacity:.85;font-size:15px}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 28px}
+.kpi .fig-n{font-size:clamp(28px,4vw,40px);display:block}
+.kpi span{font-size:13px;opacity:.85}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;padding:14px 12px 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{color:var(--ink);border-color:var(--or)}
+main{padding:22px 0 60px}
+section[hidden]{display:none}
+.bar-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-bottom:16px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+select:focus-visible,input:focus-visible,button:focus-visible,nav a:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-weight:600;border:0;background:var(--bg);color:var(--mut);padding:0 14px;min-height:44px;cursor:pointer}
+.seg button.on{background:var(--band);color:#fff}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap;cursor:pointer;user-select:none}
+th.s::after{content:" ↓";color:var(--or)}th.s.asc::after{content:" ↑"}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.sub{display:block;font-size:13px;color:var(--mut)}
+.nm{font-weight:600}
+.gb{display:flex;align-items:center;gap:8px;min-width:120px}
+.gb i{display:flex;height:12px;flex:1;max-width:220px}
+.gb b{height:100%;background:var(--blue);border-radius:0}.gb b+b{background:var(--or)}
+.gb b:first-child{border-radius:3px 0 0 3px}.gb b:last-child{border-radius:0 3px 3px 0}
+.gb em{font-style:normal;font-weight:700;font-family:"Barlow Condensed";font-size:20px;width:2.2em;text-align:right}
+.q{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.q i{width:56px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.q i b{display:block;height:100%;background:var(--or)}
+.legend{font-size:13px;color:var(--mut);margin:0 0 10px}.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--bg)}
+h2{font-size:30px;margin:26px 0 10px}h3{font-size:22px;margin:0 0 8px}
+.vs{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+.vs h2{margin:0}.ca{color:var(--blue)}.cb{color:var(--or)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-bottom:18px}
+.figs div{background:var(--soft);border-radius:10px;padding:10px 14px}
+.figs .fig-n{font-size:clamp(22px,6vw,30px);display:block;white-space:nowrap}.figs .lb{font-size:13px;color:var(--mut)}
+.segs .r{display:grid;grid-template-columns:3.6em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+.segs .r i{display:block;height:10px;border-radius:0 3px 3px 0}
+.segs .pair{display:grid;gap:3px;padding:4px 0;border-bottom:1px solid var(--line)}
+.vl{list-style:none;margin:0;padding:0;font-size:14px}
+.vl li{display:grid;grid-template-columns:3.3em 3.3em minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.vl li.g{font-weight:600}.vl li.m{color:var(--or)}
+.warn{background:light-dark(#fff3e8,#2a1c10);border-left:3px solid var(--or);padding:8px 12px;border-radius:4px;font-size:14px;margin:8px 0}
+.muted{color:var(--mut);font-size:14px}
+.lgsel{margin-top:12px;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.45);max-width:100%}
+.lgsel option{color:#101a2b;background:#fff}
+a.lnk{color:var(--blue);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.vl li.click{cursor:pointer}.vl li.click:hover{background:var(--soft)}
+.old{color:var(--or);font-weight:600}
+details.fold{border-top:1px solid var(--line)}
+details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:14px 0;min-height:48px;user-select:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:"";width:9px;height:9px;border-right:2.5px solid var(--or);border-bottom:2.5px solid var(--or);transform:rotate(-45deg);transition:transform .15s;flex:none;margin:0 4px}
+details.fold[open]>summary::before{transform:rotate(45deg)}
+details.fold>summary h2{margin:0;font-size:26px}
+details.fold>summary .muted{margin-left:auto;text-align:right}
+details.fold>.fb{padding:0 0 22px}
+.foldall{display:flex;gap:16px;justify-content:flex-end;margin:-4px 0 4px;font-size:14px}
+svg.lc{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}svg.lc text{font-family:Barlow,sans-serif;fill:var(--mut);font-size:12px}
+.legend b.ln{height:3px;width:16px;border-radius:2px;vertical-align:3px}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:6px 10px;font-size:13px;line-height:1.35;display:none;z-index:20;white-space:nowrap}
+.tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding:16px 0 40px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr);gap:18px}}
+@media(max-width:700px){.p2{display:none}}
+@media(max-width:520px){.p3{display:none}th,td{padding:7px 5px}table{font-size:14px}.gb{min-width:90px}.seg button{padding:0 9px;font-size:15px}.gb em{font-size:18px}.q i{width:36px}.head{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap head">
+  <div><h1 id="title">Handballstatistik</h1><p id="stand">Daten werden geladen …</p><div id="lgwrap"></div></div>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+<nav><div class="wrap" id="tabs"></div></nav>
+<main class="wrap">
+  <section id="torschuetzinnen"></section>
+  <section id="siebenmeter" hidden></section>
+  <section id="team" hidden></section>
+  <section id="vergleich" hidden></section>
+  <section id="spielerin" hidden></section>
+  <section id="strafen" hidden></section>
+  <section id="tabelle" hidden></section>
+  <section id="abwehr" hidden></section>
+</main>
+<footer class="wrap">Quelle: öffentliche Handball4all-Spielberichte. Torhüterinnen stehen nicht im Bericht, die 7m-Abwehr gilt daher je Team. Tippe auf eine Spielerin oder ein Spiel für Details.</footer>
+<div class="tip" id="tip"></div>
+<script>
+{
+const TABS=[["torschuetzinnen","Torschützinnen"],["siebenmeter","7m-Schützinnen"],["team","Team"],["vergleich","Head-to-Head"],["spielerin","Spielerin"],["strafen","Strafen & Überzahl"],["tabelle","Tabelle & Spiele"],["abwehr","7m-Abwehr"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=(v,d=0)=>v==null||isNaN(v)?"–":Number(v).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>v==null?"–":nf(v,1)+" %";
+const dd=s=>s?s.slice(8,10)+"."+s.slice(5,7)+".":"";
+const store={get(k,d){try{return JSON.parse(localStorage.getItem("hb_"+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem("hb_"+k,JSON.stringify(v))}catch(e){}}};
+let D,L,TN={},PL={},IX={G:{},AP:{},EV:{},PH:{},LG:{}},state={sort:{},sel:store.get("sel",{})};
+
+const opt=(v,t,s)=>`<option value="${esc(v)}"${String(v)===String(s)?" selected":""}>${esc(t)}</option>`;
+const teamSel=(id,val,all)=>`<select id="${id}">${all?opt(0,"Alle Teams",val):""}${L.teams.map(t=>opt(t.id,t.n,val)).join("")}</select>`;
+const quote=v=>v==null?"–":`<span class="q">${pct(v)}<i><b style="width:${Math.min(100,v)}%"></b></i></span>`;
+const q7=p=>p.sma?Math.round(p.sm/p.sma*1000)/10:null;
+
+/* generic sortable table: cols = [key,label,{n:numeric,c:class,f:render,v:sortvalue}] */
+function table(id,cols,data,o={}){
+  const st=state.sort[id]||{k:o.sort,asc:false};
+  const col=cols.find(c=>c[0]===st.k);
+  if(col){const v=col[2]?.v||(r=>r[col[0]]);data=[...data].sort((a,b)=>{const x=v(a),y=v(b);const r=(x??-1e9)>(y??-1e9)?1:(x??-1e9)<(y??-1e9)?-1:0;return st.asc?r:-r})}
+  const th=cols.map(c=>`<th data-t="${id}" data-k="${c[0]}" class="${c[2]?.n?"n ":""}${c[2]?.c||""}${st.k===c[0]?" s"+(st.asc?" asc":""):""}">${esc(c[1])}</th>`).join("");
+  const tr=data.map((r,i)=>`<tr${o.row?" "+o.row(r):""}>${cols.map(c=>`<td class="${c[2]?.n?"n ":""}${c[2]?.c||""}">${c[2]?.f?c[2].f(r,i):esc(r[c[0]])}</td>`).join("")}</tr>`).join("");
+  return `<div class="scroll"><table>${o.nohead?"":`<thead><tr>${th}</tr></thead>`}<tbody>${tr||`<tr><td colspan="${cols.length}" class="muted">Keine Einträge.</td></tr>`}</tbody></table></div>`;
+}
+const rank=(data,key)=>{let last=null,r=0;return data.map((x,i)=>{if(x[key]!==last){r=i+1;last=x[key]}return {...x,rk:r}})};
+const pRow=r=>`class="click" data-pid="${r.id}"`;
+const nameCell=r=>`<span class="nm">${esc(r.n)}</span><span class="sub">${esc(TN[r.t])} · #${esc(r.nr)}</span>`;
+const goalBar=(r,max)=>`<span class="gb"><i><b style="width:${r.fg/max*100}%"></b><b style="width:${r.sm/max*100}%"></b></i><em>${r.g}</em></span>`;
+
+function renderScorers(){
+  const s=state.sel,t=+(s.tsT||0),q=(s.tsQ||"").toLowerCase(),mg=+(s.tsM||0);
+  let d=L.players.filter(p=>(!t||p.t===t)&&p.sp>=mg&&(!q||p.n.toLowerCase().includes(q))&&(p.g>0||t||q));
+  d=rank(d.sort((a,b)=>b.g-a.g||a.sp-b.sp),"g");
+  const max=Math.max(1,...d.map(p=>p.g));
+  $("torschuetzinnen").innerHTML=`<div class="bar-row"><label>Team ${teamSel("tsT",t,1)}</label><label>Name suchen<input id="tsQ" value="${esc(s.tsQ||"")}" placeholder="z. B. Böhler"></label><label>min. Spiele<input id="tsM" type="number" min="0" max="40" value="${mg}" style="width:6em"></label></div>
+  <p class="legend"><b style="background:var(--blue)"></b>Feldtore<b style="background:var(--or)"></b>7m-Tore · Ü / U = Tore in Über- / Unterzahl</p>`+
+  table("ts",[["rk","#",{n:1}],["n","Name",{f:nameCell,v:r=>r.n}],["sp","Spiele",{n:1,c:"p3"}],["g","Tore",{f:r=>goalBar(r,max)}],["fg","Feld",{n:1,c:"p2"}],["sm","7m T/V",{n:1,f:r=>r.sma?`${r.sm}/${r.sma}`:"–"}],["q","Quote",{n:1,c:"p2",f:r=>quote(q7(r)),v:q7}],["ue","Ü",{n:1,c:"p2"}],["un","U",{n:1,c:"p2"}],["avg","Ø",{n:1,c:"p3",f:r=>nf(r.g/r.sp,2),v:r=>r.g/r.sp}],["mx","Max",{n:1,c:"p3"}]],d,{row:pRow,sort:"g"});
+}
+
+function renderSeven(){
+  const s=state.sel,mode=s.smMode||"t",t=+(s.smT||0),mn=+(s.smMin??(mode==="q"?5:1));
+  let d=L.players.filter(p=>p.sma>=Math.max(1,mn)&&(!t||p.t===t)).map(p=>({...p,q:q7(p)}));
+  d=mode==="q"?d.sort((a,b)=>b.q-a.q||b.sm-a.sm):d.sort((a,b)=>b.sm-a.sm||b.q-a.q);
+  d=rank(d,mode==="q"?"q":"sm");
+  $("siebenmeter").innerHTML=`<div class="bar-row"><div class="seg" role="group" aria-label="Sortierung"><button id="smT0" class="${mode==="t"?"on":""}">nach 7m-Toren</button><button id="smQ0" class="${mode==="q"?"on":""}">nach Quote</button></div><label>Team ${teamSel("smT",t,1)}</label><label>min. Versuche<input id="smMin" type="number" min="1" max="60" value="${mn}" style="width:6em"></label></div>
+  <p class="muted">Nur 7m-Tore zählen. Versuche = Tore + verworfene 7m laut Spielbericht.</p>`+
+  table("sm",[["rk","#",{n:1}],["n","Name",{f:nameCell,v:r=>r.n}],["sp","Spiele",{n:1,c:"p3"}],["sm","Treffer/Versuche",{n:1,f:r=>`${r.sm}/${r.sma}`}],["fw","Fehlwürfe",{n:1,c:"p2",f:r=>r.sma-r.sm,v:r=>r.sma-r.sm}],["q","Quote",{n:1,f:r=>quote(r.q)}]],d,{row:pRow});
+}
+
+function fmtSum(k,v){if(v==null)return "–";if(typeof v==="string")return esc(v);if(k.includes("%"))return pct(v);return Number.isInteger(v)?nf(v):nf(v,2)}
+
+/* ---------- Profile ueber beliebige Spielauswahl (gleiche Logik wie stats.profile in Python) ---------- */
+const SEGL=["0–10","10–20","20–30","30–40","40–50","50–60"];
+const isGoal=t=>t==="GOAL"||t==="SM_GOAL";
+const gKey=g=>g.d+(g.ti||"");
+const PEN={WARNING:"v",TWOMIN:"z",DISQ:"d"};
+const seasonPairs=t=>L.games.filter(g=>g.hg!=null&&(g.h===t||g.a===t)).sort((x,y)=>gKey(x)<gKey(y)?-1:1).map(g=>[g.id,t]);
+function profile(pairs){
+  const P={n:0,S:0,U:0,N:0,pts:0,gf:0,ga:0,hf:0,ha:0,nht:0,home:[0,0,0],away:[0,0,0],res:[],sma:0,smg:0,sxa:0,sxg:0,
+    fue:0,fun:0,fgl:0,aue:0,aun:0,agl:0,z:0,v:0,d:0,off:0,to:0,nev:0,sf:[0,0,0,0,0,0],sa:[0,0,0,0,0,0],
+    uesec:0,unsec:0,ueph:[0,0,0],unph:[0,0,0],uu:[]};
+  for(const [gid,tid] of pairs){
+    const g=IX.G[gid];if(!g||g.hg==null)continue;
+    const home=g.h===tid,gf=home?g.hg:g.ag,ga=home?g.ag:g.hg,r=gf>ga?0:gf===ga?1:2;
+    P.n++;P["SUN"[r]]++;P.pts+=[2,1,0][r];(home?P.home:P.away)[r]++;P.res.push("SUN"[r]);P.gf+=gf;P.ga+=ga;
+    if(g.hh!=null){P.nht++;P.hf+=home?g.hh:g.ah;P.ha+=home?g.ah:g.hh}
+    (IX.AP[gid]||[]).forEach(a=>{if(PL[a[0]]?.t===tid){P.sma+=a[5];P.smg+=a[4]}else{P.sxa+=a[5];P.sxg+=a[4]}});
+    const gu={g,opp:home?g.a:g.h,home,uesec:0,unsec:0,uef:0,uea:0,unf:0,una:0};
+    (IX.PH[gid]||[]).forEach(x=>{if(x[1]!==tid)return;const k=x[4]>0?"ue":"un",d=x[3]-x[2];
+      P[k+"sec"]+=d;P[k+"ph"][x[6]>x[7]?0:x[6]===x[7]?1:2]++;gu[k+"sec"]+=d;gu[k+"f"]+=x[6];gu[k+"a"]+=x[7]});
+    const ev=IX.EV[gid]||[];if(ev.length){P.nev++;P.uu.push(gu)}
+    ev.forEach(e=>{const t=e[4],own=e[5]===tid;
+      if(isGoal(t)){let md=e[8]||0;if(!own)md=-md;P[(own?"f":"a")+(md>0?"ue":md<0?"un":"gl")]++;if(e[1]!=null)P[own?"sf":"sa"][Math.min(5,Math.floor(e[1]/600))]++}
+      else if(own&&PEN[t]){if(e[9])P.off++;else P[PEN[t]]++}
+      else if(own&&t==="TIMEOUT")P.to++;});
+  }
+  return P;
+}
+/* Kader ueber eine Spielauswahl; ueber mehrere Saisons wird dieselbe Spielerin per Name zusammengefasst */
+function roster(pairs){
+  const m={};
+  for(const [gid,tid] of pairs){
+    const md={};(IX.EV[gid]||[]).forEach(e=>{if(e[6]&&isGoal(e[4])&&e[8]){(md[e[6]]??=[0,0])[e[8]>0?0:1]++}});
+    (IX.AP[gid]||[]).forEach(a=>{const p=PL[a[0]];if(!p||p.t!==tid)return;
+      const r=m[p.n.toLowerCase()]??={id:p.id,t:p.t,n:p.n,nrs:new Set,sp:0,g:0,sm:0,sma:0,v:0,z:0,d:0,mx:0,ue:0,un:0};
+      r.nrs.add(String(a[2]));r.sp++;r.g+=a[3];r.sm+=a[4];r.sma+=a[5];r.v+=a[6];r.z+=a[7];r.d+=a[8];r.mx=Math.max(r.mx,a[3]);
+      const x=md[a[0]];if(x){r.ue+=x[0];r.un+=x[1]}});
+  }
+  return Object.values(m).map(r=>({...r,fg:r.g-r.sm,nr:[...r.nrs].sort((x,y)=>x.length-y.length||(x<y?-1:1)).join(", ")}));
+}
+function summary(P,place,ros,form){
+  const n=P.n,per=(x,k)=>{const d=k||n;return d?Math.round(x/d*100)/100:null},pc=(a,b)=>b?Math.round(a/b*1000)/10:null,r=[];
+  if(place!=null)r.push(["Tabellenplatz",place]);
+  r.push(["Spiele",n],["Siege / Unentschieden / Niederlagen",`${P.S} / ${P.U} / ${P.N}`],["Punkte",`${P.pts}:${2*n-P.pts}`],
+    ["Tore pro Spiel",per(P.gf)],["Gegentore pro Spiel",per(P.ga)],["Tordifferenz pro Spiel",per(P.gf-P.ga)],
+    ["Tore 1. Halbzeit pro Spiel",per(P.hf,P.nht)],["Tore 2. Halbzeit pro Spiel",P.nht===n?per(P.gf-P.hf,P.nht):null],
+    ["Heimbilanz (S/U/N)",P.home.join("/")],["Auswärtsbilanz (S/U/N)",P.away.join("/")]);
+  if(form)r.push(["Form (letzte 5)",P.res.slice(-5).join(" ")||"-"]);
+  if(ros)r.push(["Eingesetzte Spielerinnen",ros.length],["Torschützinnen",ros.filter(x=>x.g>0).length]);
+  r.push(["7m eigene (Tore/Versuche)",`${P.smg}/${P.sma}`],["7m eigene Quote %",pc(P.smg,P.sma)],
+    ["7m gegen (Gegentore/Versuche)",`${P.sxg}/${P.sxa}`],["7m-Abwehrquote % (Torhüterinnen)",pc(P.sxa-P.sxg,P.sxa)],
+    ["Tore in Überzahl",P.fue],["Tore in Unterzahl",P.fun],["Gegentore in Überzahl",P.aue],["Gegentore in Unterzahl",P.aun],
+    ["Überzahl-Bilanz (Tore:Gegentore)",`${P.fue}:${P.aue}`],["Unterzahl-Bilanz (Tore:Gegentore)",`${P.fun}:${P.aun}`],...strengthSum(P),
+    ["2-Min pro Spiel",per(P.z)],["Verwarnungen gesamt",P.v],["Disqualifikationen",P.d],["Strafen Offizielle",P.off],["Auszeiten",P.to]);
+  return r;
+}
+const per2=(x,sec)=>sec?Math.round(x/sec*120*100)/100:null;
+function strengthSum(P){
+  const u=P.ueph,n=P.unph,nu=u[0]+u[1]+u[2],nn=n[0]+n[1]+n[2];
+  return [["Minuten in Überzahl",Math.round(P.uesec/6)/10],["Minuten in Unterzahl",Math.round(P.unsec/6)/10],
+    ["Überzahl-Phasen gewonnen / unentschieden / verloren",u.join(" / ")],["Überzahl-Erfolgsquote % (Phasen gewonnen)",nu?Math.round(u[0]/nu*1000)/10:null],
+    ["Überzahl: Tore je 2 Min",per2(P.fue,P.uesec)],["Überzahl: Saldo je 2 Min",per2(P.fue-P.aue,P.uesec)],
+    ["Unterzahl-Phasen gewonnen / unentschieden / verloren",n.join(" / ")],["Unterzahl-Quote % (Phasen nicht verloren)",nn?Math.round((n[0]+n[1])/nn*1000)/10:null],
+    ["Unterzahl: Gegentore je 2 Min",per2(P.aun,P.unsec)],["Unterzahl: Saldo je 2 Min",per2(P.fun-P.aun,P.unsec)]];
+}
+/* Trend: Saldo je 2 Min der letzten 5 Spiele gegen die ganze Saison */
+function strengthTrend(P,last=5){
+  const gs=[...P.uu].sort((x,y)=>gKey(x.g)<gKey(y.g)?-1:1);if(gs.length<=last)return {};
+  const rate=(a,k)=>{const sec=a.reduce((s,x)=>s+x[k+"sec"],0);return per2(a.reduce((s,x)=>s+x[k+"f"]-x[k+"a"],0),sec)};
+  const o={};["ue","un"].forEach(k=>{const a=rate(gs,k),b=rate(gs.slice(-last),k);o[k]=[a,b,a==null||b==null?null:Math.round((b-a)*100)/100]});return o;
+}
+const sgn=v=>v==null?"–":(v>0?"+":v<0?"−":"±")+nf(Math.abs(v),2);
+const arrow=d=>d==null?"":d>0.1?`<span style="color:var(--blue)">↑</span>`:d<-0.1?`<span class="old">↓</span>`:"→";
+const mmss=x=>String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0");
+function strengthBlock(P,t,gs){
+  const S=Object.fromEntries(strengthSum(P)),tr=gs?{}:strengthTrend(P);
+  const td=k=>tr[k]&&tr[k][2]!=null?` · letzte 5: ${sgn(tr[k][1])} ${arrow(tr[k][2])}`:"";
+  let h=figBox([
+    [nf(S["Minuten in Überzahl"],1)+" min","Überzahl gespielt"],[S["Überzahl-Phasen gewonnen / unentschieden / verloren"].replaceAll(" ",""),`Phasen G/U/V · ${pct(S["Überzahl-Erfolgsquote % (Phasen gewonnen)"])} gewonnen`],
+    [sgn(S["Überzahl: Saldo je 2 Min"]),"Saldo je 2 Min Überzahl"+td("ue")],
+    [nf(S["Minuten in Unterzahl"],1)+" min","Unterzahl gespielt"],[S["Unterzahl-Phasen gewonnen / unentschieden / verloren"].replaceAll(" ",""),`Phasen G/U/V · ${pct(S["Unterzahl-Quote % (Phasen nicht verloren)"])} nicht verloren`],
+    [sgn(S["Unterzahl: Saldo je 2 Min"]),"Saldo je 2 Min Unterzahl"+td("un")]]);
+  h+=`<p class="muted" style="margin-top:-8px">Phase = zusammenhängende Zeit in Über- bzw. Unterzahl; gewonnen, wenn darin mehr Tore als Gegentore fielen. Saldo je 2 Min = (Tore − Gegentore) je 2 Minuten.</p>`;
+  if(gs){
+    const ph=(IX.PH[gs]||[]).filter(x=>x[1]===t);
+    return h+table("phs",[["z","Zeit",{f:r=>`${mmss(r[2])}–${mmss(r[3])}`,v:r=>r[2]}],["a","Art",{f:r=>(r[4]>0?`<span class="ca">Überzahl</span>`:`<span class="cb">Unterzahl</span>`)+(r[5]>1?" (doppelt)":"")}],["d","Dauer",{n:1,f:r=>mmss(r[3]-r[2])}],["e","Tore : Gegentore",{n:1,f:r=>`<b>${r[6]}:${r[7]}</b>`}],["r","Ergebnis",{f:r=>r[6]>r[7]?"gewonnen":r[6]===r[7]?"unentschieden":"verloren"}]],ph,{});
+  }
+  const gl=[...P.uu].sort((x,y)=>gKey(x.g)<gKey(y.g)?-1:1);if(!gl.length)return h;
+  const mx=Math.max(1,...gl.map(x=>Math.max(Math.abs(x.uef-x.uea),Math.abs(x.unf-x.una))));
+  const bar=(v,c)=>`<span style="display:flex;align-items:center;height:12px"><span style="flex:1;display:flex;justify-content:flex-end">${v<0?`<i style="display:block;height:10px;width:${-v/mx*100}%;background:${c};border-radius:3px 0 0 3px"></i>`:""}</span><span style="width:1px;height:14px;background:var(--mut)"></span><span style="flex:1">${v>0?`<i style="display:block;height:10px;width:${v/mx*100}%;background:${c};border-radius:0 3px 3px 0"></i>`:""}</span></span>`;
+  h+=`<h3>Trend je Spiel</h3><p class="legend" style="margin:0 0 6px"><b style="background:var(--blue)"></b>Saldo Überzahl<b style="background:var(--or)"></b>Saldo Unterzahl · links negativ, rechts positiv</p>`;
+  h+=table("uug",[["d","Spiel",{f:r=>`${dd(r.g.d)} ${r.home?"vs":"@"} ${esc(TN[r.opp])}`,v:r=>gKey(r.g)}],
+    ["tr","Saldo",{f:r=>`<div style="min-width:120px;display:grid;gap:2px">${bar(r.uef-r.uea,"var(--blue)")}${bar(r.unf-r.una,"var(--or)")}</div>`,v:r=>r.uef-r.uea}],
+    ["ue","Überzahl",{n:1,f:r=>`<b class="ca">${r.uef}:${r.uea}</b><span class="sub">${nf(r.uesec/60,1)} min</span>`,v:r=>r.uef-r.uea}],
+    ["un","Unterzahl",{n:1,f:r=>`<b class="cb">${r.unf}:${r.una}</b><span class="sub">${nf(r.unsec/60,1)} min</span>`,v:r=>r.unf-r.una}]],gl,{row:r=>`class="click" data-gid="${r.g.id}"`,sort:"d"});
+  return h;
+}
+const segAvg=(a,k)=>a.map(x=>x/(k||1));
+/* Liniendiagramm je 10 Minuten: zwei Reihen (blau/orange), Achse ab knapp unter dem Minimum,
+   optional Flaeche zwischen den Linien (blau = vorne, orange = hinten). Hover/Tipp zeigt die Werte. */
+const CH=[];
+function segCard(title,F,A,legend,o={}){
+  const names=o.names||["Tore","Gegentore"],id=CH.push({F,A,names})-1;
+  const W=480,H=250,ml=30,mr=14,mt=12,mb=28,iw=W-ml-mr,ih=H-mt-mb;
+  const lo=Math.max(0,Math.floor(Math.min(...F,...A))-1),hi=Math.max(lo+1,Math.ceil(Math.max(...F,...A))+0.5);
+  const y=v=>mt+ih-(v-lo)/(hi-lo)*ih,cx=i=>ml+16+(iw-32)/5*i,step=(iw-32)/5,path=a=>a.map((v,i)=>(i?"L":"M")+cx(i).toFixed(1)+","+y(v).toFixed(1)).join(" ");
+  let g="";for(let v=Math.ceil(lo);v<=hi;v++)g+=`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"${v===Math.ceil(lo)?"":' stroke-dasharray="2 3"'}/><text x="${ml-7}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  let area="";if(o.shade)for(let i=0;i<5;i++){const up=F[i]+F[i+1]>=A[i]+A[i+1];area+=`<path d="M${cx(i)},${y(F[i])} L${cx(i+1)},${y(F[i+1])} L${cx(i+1)},${y(A[i+1])} L${cx(i)},${y(A[i])} Z" fill="${up?"var(--blue)":"var(--or)"}" opacity=".12"/>`}
+  const dots=(a,c)=>a.map((v,i)=>`<circle cx="${cx(i)}" cy="${y(v)}" r="4.5" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`).join("");
+  const leg=legend??`<b class="ln" style="background:var(--blue)"></b>${esc(names[0])}<b class="ln" style="background:var(--or)"></b>${esc(names[1])}`;
+  return `<div class="card segs">${title?`<h3>${title}</h3>`:""}<p class="legend" style="margin:0 0 4px">${leg}</p><svg class="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title||"Tore je 10 Minuten")}: ${SEGL.map((l,i)=>`${l} ${nf(F[i],1)} zu ${nf(A[i],1)}`).join(", ")}">${g}${area}
+  ${SEGL.map((_,i)=>`<line class="hov" data-c="${id}" data-i="${i}" x1="${cx(i)}" x2="${cx(i)}" y1="${mt}" y2="${mt+ih}" stroke="var(--mut)" stroke-dasharray="3 3" opacity="0"/>`).join("")}
+  <path d="${path(A)}" fill="none" stroke="var(--or)" stroke-width="2.5" stroke-linejoin="round"/><path d="${path(F)}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round"/>${dots(A,"var(--or)")}${dots(F,"var(--blue)")}
+  ${SEGL.map((l,i)=>`<text x="${cx(i)}" y="${H-8}" text-anchor="middle">${l}</text>`).join("")}
+  ${SEGL.map((_,i)=>`<rect data-c="${id}" data-i="${i}" x="${cx(i)-step/2}" y="${mt}" width="${step}" height="${ih}" fill="transparent"/>`).join("")}</svg></div>`;
+}
+function chartTip(e){
+  const r=e.target.closest?.("rect[data-c]"),tip=$("tip");
+  document.querySelectorAll("line.hov").forEach(l=>l.style.opacity=0);
+  if(!r){tip.style.display="none";return}
+  const c=CH[+r.dataset.c],i=+r.dataset.i,d=c.F[i]-c.A[i];
+  r.parentNode.querySelector(`line.hov[data-i="${i}"]`).style.opacity=1;
+  tip.innerHTML=`<b>${SEGL[i]}. Minute</b><br><i style="background:var(--blue)"></i>${esc(c.names[0])} ${nf(c.F[i],1)}<br><i style="background:var(--or)"></i>${esc(c.names[1])} ${nf(c.A[i],1)}<br>Differenz ${d>=0?"+":"−"}${nf(Math.abs(d),1)}`;
+  tip.style.display="block";tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8))+"px";tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-12)+"px";
+}
+document.addEventListener("pointermove",chartTip);document.addEventListener("pointerdown",chartTip);
+
+const figBox=list=>`<div class="figs">${list.map(([v,l])=>`<div><span class="fig-n">${v}</span><span class="lb">${l}</span></div>`).join("")}</div>`;
+const kvTable=(id,S)=>table(id,[["k","Kennzahl"],["v","Wert",{n:1,f:r=>r.v}]],S.map(([k,v])=>({k,v:fmtSum(k,v)})),{});
+function rosterTable(id,ros,o={}){
+  const d=rank([...ros].sort((a,b)=>b.g-a.g||a.sp-b.sp),"g"),mx=Math.max(1,...d.map(p=>p.g));
+  return table(id,[["rk","#",{n:1}],["nr","Nr",{n:1,c:"p3"}],["n","Name",{f:r=>`<span class="nm">${esc(r.n)}</span>${o.sub?`<span class="sub">#${esc(r.nr)} · ${r.sp} Sp.</span>`:""}`,v:r=>r.n}],
+    ["sp","Sp.",{n:1,c:o.sub?"p2":"p3"}],["g","Tore",{f:r=>goalBar(r,mx)}],["fg","Feld",{n:1,c:"p2"}],["sm","7m T/V",{n:1,f:r=>r.sma?`${r.sm}/${r.sma}`:"–"}],
+    ["q","Quote",{n:1,c:"p2",f:r=>quote(q7(r)),v:q7}],["ue","Ü",{n:1,c:"p2"}],["un","U",{n:1,c:"p2"}],["z","2-Min",{n:1}],["v","Verw.",{n:1,c:"p3"}],["d","Disq.",{n:1,c:"p3"}],
+    ["avg","Ø",{n:1,c:"p3",f:r=>nf(r.g/r.sp,2),v:r=>r.g/r.sp}]],d,{row:pRow,sort:o.sort});
+}
+const UULEG=`<p class="legend" style="margin:6px 0 8px">Ü / U = Tore in Über- / Unterzahl. Zeitstrafen laufen 2 Minuten, auch bei Strafen gegen Offizielle.</p>`;
+
+/* ---------- Team ---------- */
+/* einklappbare Bereiche; zugeklappte werden gemerkt (auch nach Neuladen) */
+/* fs: gemerkter Zustand je Abschnitt (1 offen / 0 zu); "fold" = alte Liste zugeklappter Abschnitte */
+const isOpen=(k,def)=>{const v=(state.sel.fs||{})[k];return v!=null?!!v:(state.sel.fold||[]).includes(k)?false:def};
+const fold=(k,title,info,body,def=true)=>`<details class="fold" data-k="${k}"${isOpen(k,def)?" open":""}><summary><h2>${title}</h2><span class="muted">${esc(info)}</span></summary><div class="fb">${body}</div></details>`;
+document.addEventListener("toggle",e=>{const d=e.target;if(!d.matches?.("details.fold"))return;setSel("fs",{...(state.sel.fs||{}),[d.dataset.k]:d.open?1:0})},true);
+function renderTeam(){
+  const s=state.sel,t=+(s.tmT||L.standings[0][0]);
+  const gl=L.games.filter(g=>g.hg!=null&&(g.h===t||g.a===t)).sort((x,y)=>gKey(x)<gKey(y)?1:-1);
+  let gs=+(s.tmG||0);if(gs&&!gl.some(g=>g.id===gs))gs=0;
+  const lab=g=>{const h=g.h===t;return `${dd(g.d)} ${h?"vs":"@"} ${TN[h?g.a:g.h]}  ${h?g.hg:g.ag}:${h?g.ag:g.hg}`};
+  const pairs=gs?[[gs,t]]:seasonPairs(t),P=profile(pairs),ros=roster(pairs);
+  const place=gs?null:L.standings.find(r=>r[0]===t)?.[1],S=summary(P,place,ros,!gs),SO=Object.fromEntries(S);
+  let h=`<div class="bar-row"><label>Team ${teamSel("tmT",t)}</label><label>Zeitraum <select id="tmG">${opt(0,"Gesamte Saison",gs)}${gl.map(g=>opt(g.id,lab(g),gs)).join("")}</select></label></div>
+  <div class="vs"><h2>${esc(TN[t])}</h2><span class="muted">${gs?esc(lab(gl.find(g=>g.id===gs))):`Saison ${esc(L.season)}${place?` · Platz ${place}`:""} · ${P.n} Spiele`}</span></div>`;
+  h+=figBox([[gs?`${P.gf}:${P.ga}`:`${P.S}/${P.U}/${P.N}`,gs?"Ergebnis":"Siege / Unent. / Niederl."],[gs?`${P.hf}:${P.ha}`:`${nf(P.gf/Math.max(1,P.n),1)} : ${nf(P.ga/Math.max(1,P.n),1)}`,gs?"Halbzeit":"Tore : Gegentore Ø"],
+    [SO["7m eigene (Tore/Versuche)"],"7m eigene · "+pct(SO["7m eigene Quote %"])],[`${P.sxa-P.sxg}/${P.sxa}`,"7m gehalten · "+pct(SO["7m-Abwehrquote % (Torhüterinnen)"])],
+    [`${P.fue}:${P.aue}`,"Überzahl Tore:Gegentore"],[`${P.fun}:${P.aun}`,"Unterzahl Tore:Gegentore"]]);
+  h+=`<div class="foldall"><a class="lnk" data-fold="1">Alle aufklappen</a><a class="lnk" data-fold="0">Alle zuklappen</a></div>`+
+  fold("kader","Kader",`${ros.length} Spielerinnen`,UULEG+rosterTable("kd",ros,{sort:"g"}))+
+  fold("uu","Über- und Unterzahl",`Ü ${nf(P.uesec/60,1)} · U ${nf(P.unsec/60,1)} min`,strengthBlock(P,t,gs))+
+  fold("kz","Kennzahlen","",kvTable("kvt",S))+
+  fold("seg","Tore je 10 Minuten",gs?"":"Ø pro Spiel",`<div style="max-width:560px">${segCard("",segAvg(P.sf,P.nev),segAvg(P.sa,P.nev),null,{shade:1})}</div>`)+
+  (gs?`<p style="margin-top:14px"><a class="lnk" data-gid="${gs}">Spielbericht und Spielverlauf anzeigen</a></p>`:"");
+  $("team").innerHTML=h;
+}
+
+/* ---------- Head-to-Head ---------- */
+/* Abschnitte der Kennzahlen - gleiche Gliederung wie SUMMARY_GROUPS in stats.py */
+const GROUPS=[["Bilanz",["Tabellenplatz","Spiele","Siege / Unentschieden / Niederlagen","Punkte","Heimbilanz (S/U/N)","Auswärtsbilanz (S/U/N)","Form (letzte 5)"]],
+  ["Tore",["Tore pro Spiel","Gegentore pro Spiel","Tordifferenz pro Spiel","Tore 1. Halbzeit pro Spiel","Tore 2. Halbzeit pro Spiel"]],
+  ["7m",["7m eigene (Tore/Versuche)","7m eigene Quote %","7m gegen (Gegentore/Versuche)","7m-Abwehrquote % (Torhüterinnen)"]],
+  ["Über- und Unterzahl",null],["Strafen & Auszeiten",["2-Min pro Spiel","Verwarnungen gesamt","Disqualifikationen","Strafen Offizielle","Auszeiten"]],
+  ["Kader",["Eingesetzte Spielerinnen","Torschützinnen"]]];
+function groupKeys(keys){const used=new Set,out=GROUPS.map(([t,l])=>{const ks=keys.filter(k=>l?l.includes(k):/Überzahl|Unterzahl/.test(k));ks.forEach(k=>used.add(k));return [t,ks]});
+  out[out.length-1][1].push(...keys.filter(k=>!used.has(k)));return out.filter(x=>x[1].length)}
+function encounters(a,b){
+  const na=TN[a],nb=TN[b];
+  return Object.values(IX.G).filter(g=>g.hg!=null&&((TN[g.h]===na&&TN[g.a]===nb)||(TN[g.h]===nb&&TN[g.a]===na)))
+    .sort((x,y)=>gKey(x)<gKey(y)?1:-1).map(g=>({...g,aT:TN[g.h]===na?g.h:g.a,bT:TN[g.h]===na?g.a:g.h}));
+}
+const isOld=g=>g.lg.season<L.season;
+function encList(enc,used){
+  return enc.length?`<ul class="vl">${enc.map(g=>`<li class="click" data-gid="${g.id}" style="grid-template-columns:4.6em minmax(0,1fr) 3.4em${used&&!used.has(g.id)?";opacity:.5":""}"><span>${dd(g.d)}${g.d.slice(2,4)}${isOld(g)?` <span class="old" title="Vorsaison">⏮</span>`:""}</span><span>${esc(TN[g.h])} – ${esc(TN[g.a])}<span class="sub">${esc(g.lg.name)} ${esc(g.lg.season)}${g.hh!=null?` · HZ ${g.hh}:${g.ah}`:""}</span></span><span class="n"><b>${g.hg}:${g.ag}</b></span></li>`).join("")}</ul>`
+    :`<p class="muted">Keine Begegnung in den gespeicherten Daten.</p>`;
+}
+function renderH2H(){
+  const ord=L.standings.map(r=>r[0]),s=state.sel,a=+(s.ha||ord[0]),b=+(s.hb||ord[1]),mode=s.hm||"s";
+  let h=`<div class="bar-row"><label>Team A ${teamSel("ha",a)}</label><label>Team B ${teamSel("hb",b)}</label>
+  <div class="seg" role="group" aria-label="Datenbasis">${[["hmS","s","Saison"],["hmL","l","Letzte Begegnung"],["hmA","a","Alle Begegnungen"]].map(([id,m,l])=>`<button id="${id}" class="${mode===m?"on":""}">${l}</button>`).join("")}</div></div>`;
+  if(a===b){$("vergleich").innerHTML=h+`<p class="warn">Bitte zwei verschiedene Teams wählen.</p>`;return}
+  const enc=encounters(a,b);
+  h+=`<div class="vs"><h2 class="ca">${esc(TN[a])}</h2><span class="muted">gegen</span><h2 class="cb">${esc(TN[b])}</h2></div>`;
+  let pa,pb,sel=null;
+  if(mode==="s"){pa=seasonPairs(a);pb=seasonPairs(b)}
+  else if(!enc.length){$("vergleich").innerHTML=h+`<p class="warn">${esc(TN[a])} und ${esc(TN[b])} sind in den gespeicherten Daten (alle Saisons) noch nicht aufeinandergetroffen.</p>`;return}
+  else{
+    sel=mode==="l"?enc.slice(0,1):enc;const o=sel.filter(isOld);
+    if(mode==="l"&&o.length){const g=o[0];h+=`<p class="warn">⏮ Die letzte Begegnung stammt aus der <b>Vorsaison ${esc(g.lg.season)}</b> (${esc(g.lg.name)}, ${dd(g.d)}${g.d.slice(0,4)}).</p>`}
+    else if(o.length)h+=`<p class="warn">⏮ Enthält ${o.length} Begegnung${o.length>1?"en":""} aus früheren Saisons (${[...new Set(o.map(g=>g.lg.season))].join(", ")}).</p>`;
+    pa=sel.map(g=>[g.id,g.aT]);pb=sel.map(g=>[g.id,g.bT]);
+  }
+  const season=mode==="s",Pa=profile(pa),Pb=profile(pb),ra=roster(pa),rb=roster(pb);
+  const place=t=>season?L.standings.find(r=>r[0]===t)?.[1]:null;
+  const SA=summary(Pa,place(a),ra,season||pa.length>1),SB=summary(Pb,place(b),rb,season||pb.length>1),A=Object.fromEntries(SA),B=Object.fromEntries(SB);
+  const two=(k,l)=>[`<span class="ca">${fmtSum(k,A[k])}</span> : <span class="cb">${fmtSum(k,B[k])}</span>`,l];
+  h+=figBox([season?two("Tabellenplatz","Platz"):[`<span class="ca">${Pa.S}</span> : <span class="cb">${Pb.S}</span>`,`Siege${Pa.U?` · ${Pa.U} Unent.`:""}`],
+    season?two("Punkte","Punkte"):[`<span class="ca">${Pa.gf}</span> : <span class="cb">${Pb.gf}</span>`,"Tore gesamt"],
+    two("Tore pro Spiel","Tore/Spiel"),two("7m eigene Quote %","7m-Quote"),two("7m-Abwehrquote % (Torhüterinnen)","7m-Abwehr"),
+    [`<span class="ca">${Pa.fue}:${Pa.aue}</span> · <span class="cb">${Pb.fue}:${Pb.aue}</span>`,"Überzahl Tore:Gegentore"]]);
+  const keys=SA.map(x=>x[0]).filter(k=>k in B),vf=(k,v)=>/Saldo/.test(k)?sgn(v):fmtSum(k,v).replace(/<[^>]+>/g,"").replace(/ \/ /g,"/"),vs=(k,l)=>`${vf(k,A[k])} : ${vf(k,B[k])}${l?" "+l:""}`;
+  const cmp=(id,ks)=>table(id,[["k","Kennzahl"],["a",TN[a],{n:1,f:r=>r.a}],["b",TN[b],{n:1,f:r=>r.b}]],ks.map(k=>({k,a:fmtSum(k,A[k]),b:fmtSum(k,B[k])})),{});
+  const info={"Bilanz":vs("Siege / Unentschieden / Niederlagen"),"Tore":vs("Tore pro Spiel","Tore/Spiel"),"7m":vs("7m eigene Quote %"),
+    "Über- und Unterzahl":vs("Überzahl: Saldo je 2 Min","Ü-Saldo/2 Min"),"Strafen & Auszeiten":vs("2-Min pro Spiel","2-Min/Spiel"),"Kader":vs("Eingesetzte Spielerinnen","Spielerinnen")};
+  const both=(fn)=>`<div class="grid2"><div><h3 class="ca">${esc(TN[a])}</h3>${fn(ra,"x")}</div><div><h3 class="cb">${esc(TN[b])}</h3>${fn(rb,"y")}</div></div>`;
+  h+=`<p class="muted" style="margin:4px 0 0">Datenbasis: ${season?"Saison "+esc(L.season):mode==="l"?"letzte Begegnung":`alle ${sel.length} Begegnungen`} · <span class="ca">${esc(TN[a])}</span> : <span class="cb">${esc(TN[b])}</span></p>
+  <div class="foldall"><a class="lnk" data-fold="1">Alle aufklappen</a><a class="lnk" data-fold="0">Alle zuklappen</a></div>`;
+  h+=fold("h-enc","Direkte Begegnungen",`${enc.length} Spiel${enc.length===1?"":"e"}`,encList(enc,sel&&new Set(sel.map(g=>g.id))));
+  groupKeys(keys).forEach(([t,ks],i)=>{h+=fold("h-g"+i,t,info[t]||"",cmp("cmp"+i,ks),t==="Bilanz"||t==="Tore")});
+  h+=fold("h-seg","Tore je 10 Minuten","Ø pro Spiel",`<div class="grid2">${segCard("Tore",segAvg(Pa.sf,Pa.nev),segAvg(Pb.sf,Pb.nev),null,{names:[TN[a],TN[b]]})}${segCard("Gegentore",segAvg(Pa.sa,Pa.nev),segAvg(Pb.sa,Pb.nev),null,{names:[TN[a],TN[b]]})}</div>`,false);
+  h+=fold("h-ts","Torschützinnen","",both((r,id)=>{const d=rank(r.filter(p=>p.g>0).sort((x,y)=>y.g-x.g||x.sp-y.sp),"g").slice(0,season?10:99),mx=Math.max(1,...d.map(p=>p.g));
+    return table("tt"+id,[["rk","#",{n:1}],["n","Name",{f:x=>`<span class="nm">${esc(x.n)}</span><span class="sub">#${esc(x.nr)} · ${x.sp} Sp.</span>`,v:x=>x.n}],["g","Tore",{f:x=>goalBar(x,mx)}],["sm","7m",{n:1,f:x=>x.sma?`${x.sm}/${x.sma}`:"–"}],["ue","Ü",{n:1,c:"p3"}],["un","U",{n:1,c:"p3"}]],d,{row:pRow})})+UULEG,false);
+  h+=fold("h-sm","7m-Schützinnen","",both((r,id)=>table("ts"+id,[["n","Name",{f:x=>`<span class="nm">${esc(x.n)}</span>`}],["sm","Treffer/Versuche",{n:1,f:x=>`${x.sm}/${x.sma}`}],["q","Quote",{n:1,f:x=>quote(q7(x)),v:q7}]],r.filter(p=>p.sma>0).sort((x,y)=>y.sm-x.sm||q7(y)-q7(x)),{row:pRow})),false);
+  h+=fold("h-pen","Strafen (Spielerinnen)","",both((r,id)=>table("pp"+id,[["n","Name",{f:x=>`<span class="nm">${esc(x.n)}</span>`}],["v","Verw.",{n:1}],["z","2-Min",{n:1}],["d","Disq.",{n:1}]],r.filter(p=>p.v+p.z+p.d>0).sort((x,y)=>y.z-x.z||y.d-x.d),{row:pRow})),false);
+  $("vergleich").innerHTML=h;
+}
+
+function renderPlayer(){
+  const s=state.sel;let pid=+(s.pid||0),p=PL[pid];
+  if(p&&IX.LG[p.t]!==L){setLeague(IX.LG[p.t].id,1);setSel("pid",pid)}
+  const t=p?p.t:+(s.plT||L.standings[0][0]);
+  const list=L.players.filter(x=>x.t===t).sort((x,y)=>y.g-x.g);
+  if(!p){p=list[0];pid=p?.id}
+  let h=`<div class="bar-row"><label>Team ${teamSel("plT",t)}</label><label>Spielerin <select id="plP">${list.map(x=>opt(x.id,`${x.n} (#${x.nr}) · ${x.g} Tore`,pid)).join("")}</select></label></div>`;
+  if(!p){$("spielerin").innerHTML=h;return}
+  const ga=L.apps.filter(x=>x[0]===pid).map(x=>({...x,g:IX.G[x[1]]})).sort((x,y)=>x.g.d<y.g.d?-1:1);
+  const gr=rank([...L.players].sort((x,y)=>y.g-x.g),"g").find(x=>x.id===pid).rk;
+  const seg=[0,0,0,0,0,0];L.ev.forEach(e=>{if(e[6]===pid&&(e[4]==="GOAL"||e[4]==="SM_GOAL")&&e[1]!=null)seg[Math.min(5,Math.floor(e[1]/600))]++});
+  const mx=Math.max(1,...ga.map(x=>x[3])),ms=Math.max(1,...seg);
+  h+=`<div class="vs"><h2>${esc(p.n)}</h2><span class="muted">${esc(TN[p.t])} · Nummer ${esc(p.nr)}${p.al.length?" · auch geführt als "+p.al.map(esc).join(", "):""}</span></div>
+  <div class="figs">${[[p.sp,"Spiele"],[p.g,`Tore · Platz ${gr}`],[nf(p.g/p.sp,2),"Tore pro Spiel"],[p.sma?`${p.sm}/${p.sma}`:"–","7m Treffer/Versuche"],[pct(q7(p)),"7m-Quote"],[`${p.ue} / ${p.un}`,"Tore Über- / Unterzahl"],[`${p.z} / ${p.v} / ${p.d}`,"2-Min / Verw. / Disq."]].map(([v,l])=>`<div><span class="fig-n">${v}</span><span class="lb">${l}</span></div>`).join("")}</div>
+  <div class="grid2"><div>${table("pg",[["d","Datum",{f:r=>dd(r.g.d),v:r=>r.g.d}],["o","Gegner",{f:r=>{const home=r.g.h===p.t;return `${esc(TN[home?r.g.a:r.g.h])}<span class="sub">${home?"Heim":"Auswärts"} · ${r.g.hg}:${r.g.ag}</span>`}}],["nr","Nr",{n:1,c:"p3",f:r=>esc(r[2])}],["t","Tore",{n:1,f:r=>`<span class="gb" style="min-width:80px"><i><b style="width:${(r[3]-r[4])/mx*100}%"></b><b style="width:${r[4]/mx*100}%"></b></i><em>${r[3]}</em></span>`,v:r=>r[3]}],["s","7m",{n:1,f:r=>r[5]?`${r[4]}/${r[5]}`:"–",v:r=>r[4]}],["z","2-Min",{n:1,c:"p2",f:r=>r[7]||"",v:r=>r[7]}]],ga,{row:r=>`class="click" data-gid="${r[1]}"`})}</div>
+  <div class="card segs"><h3>Tore je 10 Minuten</h3>${["0–10","10–20","20–30","30–40","40–50","50–60"].map((l,i)=>`<div class="r"><span>${l}</span><i style="width:${seg[i]/ms*100}%;background:var(--blue)"></i><span class="n">${seg[i]}</span></div>`).join("")}</div></div>`;
+  $("spielerin").innerHTML=h;
+}
+
+function renderPen(){
+  const d=L.players.filter(p=>p.v+p.z+p.d>0).map(p=>({...p,zs:p.z/p.sp})).sort((a,b)=>b.z-a.z||b.d-a.d);
+  const tp=L.penalties.map(r=>({t:r[0],sp:r[1],v:r[2],z:r[3],d:r[4],o:r[5],a:r[6],zs:r[7]}));
+  $("strafen").innerHTML=`<div class="grid2"><div><h3>Spielerinnen</h3>${table("pen",[["n","Name",{f:nameCell,v:r=>r.n}],["sp","Spiele",{n:1,c:"p3"}],["v","Verw.",{n:1}],["z","2-Min",{n:1}],["zs","Ø 2-Min",{n:1,c:"p2",f:r=>nf(r.zs,2)}],["d","Disq.",{n:1}]],d,{row:pRow,sort:"z"})}</div>
+  <div><h3>Teams</h3>${table("tpen",[["t","Team",{f:r=>`<span class="nm">${esc(TN[r.t])}</span>`,v:r=>TN[r.t]}],["z","2-Min",{n:1}],["zs","Ø",{n:1,f:r=>nf(r.zs,2)}],["v","Verw.",{n:1,c:"p3"}],["d","Disq.",{n:1}],["o","Offizielle",{n:1,c:"p2"}],["a","Auszeiten",{n:1,c:"p2"}]],tp,{sort:"z"})}</div></div>
+  <h2>Über- und Unterzahl</h2><p class="muted">Aus dem Spielverlauf berechnet: Jede 2-Minuten-Strafe (auch gegen Offizielle) und jede Disqualifikation schwächt ein Team für 2 Minuten; zwei Strafen gegen dieselbe Person laufen nacheinander. Überzahl = mehr Spielerinnen auf dem Feld als der Gegner.</p>`+
+  table("uu",[["t","Team",{f:r=>`<span class="nm">${esc(TN[r.t])}</span>`,v:r=>TN[r.t]}],["um","Ü Min",{n:1,c:"p3",f:r=>nf(r.um,0)}],["fue","Ü Tore:Gg.",{n:1,f:r=>`${r.fue}:${r.aue}`,v:r=>r.fue-r.aue}],["uph","Ü Phasen G/U/V",{n:1,c:"p2"}],["uq","Ü gewonnen",{n:1,c:"p2",f:r=>quote(r.uq)}],["us","Ü Saldo/2 Min",{n:1,f:r=>sgn(r.us)+" "+arrow(r.ut)}],
+    ["nm","U Min",{n:1,c:"p3",f:r=>nf(r.nm,0)}],["fun","U Tore:Gg.",{n:1,f:r=>`${r.fun}:${r.aun}`,v:r=>r.fun-r.aun}],["nph","U Phasen G/U/V",{n:1,c:"p2"}],["nq","U nicht verl.",{n:1,c:"p2",f:r=>quote(r.nq)}],["ns","U Saldo/2 Min",{n:1,f:r=>sgn(r.ns)+" "+arrow(r.nt)}]],
+    L.teams.map(t=>{const P=profile(seasonPairs(t.id)),S=Object.fromEntries(strengthSum(P)),tr=strengthTrend(P);
+      return {t:t.id,um:P.uesec/60,fue:P.fue,aue:P.aue,uph:S["Überzahl-Phasen gewonnen / unentschieden / verloren"].replaceAll(" ",""),uq:S["Überzahl-Erfolgsquote % (Phasen gewonnen)"],us:S["Überzahl: Saldo je 2 Min"],ut:tr.ue?.[2],
+        nm:P.unsec/60,fun:P.fun,aun:P.aun,nph:S["Unterzahl-Phasen gewonnen / unentschieden / verloren"].replaceAll(" ",""),nq:S["Unterzahl-Quote % (Phasen nicht verloren)"],ns:S["Unterzahl: Saldo je 2 Min"],nt:tr.un?.[2]}}),{sort:"us"})+
+  `<p class="legend">Phase gewonnen = mehr Tore als Gegentore in dieser Über-/Unterzahlzeit. Saldo/2 Min = (Tore − Gegentore) je 2 Minuten. Pfeil = Trend der letzten 5 Spiele gegenüber der Saison.</p>`;
+}
+
+function renderTable(){
+  const s=state.sel,t=+(s.gT||0),fut=!!s.gF;
+  const st=L.standings.map(r=>({t:r[0],pl:r[1],sp:r[2],s:r[3],u:r[4],nl:r[5],tore:r[6],diff:r[7],pk:r[8],form:r[9]}));
+  let g=L.games.filter(x=>(fut||x.hg!=null)&&(!t||x.h===t||x.a===t));
+  let h=`<h3>Tabelle</h3>${table("st",[["pl","#",{n:1}],["t","Team",{f:r=>`<span class="nm">${esc(TN[r.t])}</span>`,v:r=>r.pl}],["sp","Sp.",{n:1}],["s","S",{n:1,c:"p3"}],["u","U",{n:1,c:"p3"}],["nl","N",{n:1,c:"p3"}],["tore","Tore",{n:1,c:"p2",v:r=>r.diff}],["diff","Diff",{n:1}],["pk","Punkte",{n:1,v:r=>-r.pl}],["form","Form",{c:"p2",f:r=>esc(r.form)}]],st,{})}
+  <h2>Spiele</h2><div class="bar-row"><label>Team ${teamSel("gT",t,1)}</label><div class="seg"><button id="gF0" class="${fut?"":"on"}">gespielt</button><button id="gF1" class="${fut?"on":""}">alle inkl. kommende</button></div></div>`;
+  h+=table("gl",[["d","Datum",{f:r=>`${dd(r.d)}<span class="sub">${esc(r.ti||"")}</span>`,v:r=>r.d+r.ti}],["m","Begegnung",{f:r=>`${esc(TN[r.h])} – ${esc(TN[r.a])}${r.w?`<span class="sub">⚠ ${esc(r.w)}</span>`:""}`}],["e","Ergebnis",{n:1,f:r=>r.hg!=null?`<b>${r.hg}:${r.ag}</b>`:"",v:r=>r.d}],["hz","Halbzeit",{n:1,c:"p2",f:r=>r.hh!=null?`${r.hh}:${r.ah}`:""}],["zu","Zuschauer",{n:1,c:"p3",f:r=>r.zu??""}]],g,{row:r=>r.rep?`class="click" data-gid="${r.id}"`:"",sort:"d"})+`<div id="gd"></div>`;
+  $("tabelle").innerHTML=h;
+  if(state.gid)showGame(state.gid,false);
+}
+function showGame(gid,scroll=true){
+  const g=IX.G[gid];if(!g||!g.rep)return;
+  const ro=t=>(IX.AP[gid]||[]).filter(x=>PL[x[0]]?.t===t).sort((x,y)=>(+x[2]||99)-(+y[2]||99)).map(x=>({id:x[0],nr:x[2],n:PL[x[0]].n,g:x[3],s:x[5]?`${x[4]}/${x[5]}`:"",z:x[7]||"",d:x[8]||""}));
+  const cols=[["nr","Nr",{n:1}],["n","Name",{f:r=>`<span class="nm">${esc(r.n)}</span>`}],["g","Tore",{n:1}],["s","7m",{n:1}],["z","2'",{n:1}]];
+  const ev=IX.EV[gid]||[];
+  const el=$("gd");el.innerHTML=`<h2>${esc(TN[g.h])} – ${esc(TN[g.a])} ${g.hg}:${g.ag}</h2><p class="muted">${dd(g.d)} ${esc(g.ti||"")} · Spiel ${esc(g.no)} · ${esc(g.halle||"")}${g.zu?" · "+g.zu+" Zuschauer":""} · Halbzeit ${g.hh}:${g.ah}${g.lg!==L?` · <span class="old">${esc(g.lg.name)} ${esc(g.lg.season)}</span>`:""}</p>${g.w?`<p class="warn">${esc(g.w)}</p>`:""}
+  <div class="grid2"><div><h3>${esc(TN[g.h])}</h3>${table("rh",cols,ro(g.h),{row:pRow})}<h3 style="margin-top:16px">${esc(TN[g.a])}</h3>${table("ra",cols,ro(g.a),{row:pRow})}</div>
+  <div><h3>Spielverlauf</h3><ul class="vl">${ev.map(e=>`<li class="${isGoal(e[4])?"g":e[4]==="SM_MISS"?"m":""}"><span>${e[1]!=null?String(Math.floor(e[1]/60)).padStart(2,"0")+":"+String(e[1]%60).padStart(2,"0"):""}</span><span>${e[2]!=null?e[2]+":"+e[3]:""}</span><span>${esc(e[7])}${e[8]&&isGoal(e[4])?` <span class="old">${e[8]>0?"Ü":"U"}</span>`:""}</span></li>`).join("")||`<li class="muted">Kein Spielverlauf im Bericht.</li>`}</ul></div></div>`;
+  if(scroll)el.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function renderAbwehr(){
+  const s=state.sel,t=+(s.abT||L.standings[0][0]);
+  const d=L.smAgainst.map(r=>({t:r[0],sp:r[1],ag:r[2],agt:r[3],hv:r[4],aq:r[5],ow:r[6],owt:r[7],oq:r[8]}));
+  const pg=L.games.filter(g=>g.rep&&(g.h===t||g.a===t)).map(g=>{let a=0,x=0;L.apps.forEach(p=>{if(p[1]===g.id&&PL[p[0]]?.t!==t){a+=p[5];x+=p[4]}});return {g,a,x}});
+  const miss=L.ev.filter(e=>e[4]==="SM_MISS"&&e[5]!==t&&pg.some(z=>z.g.id===e[0]));
+  $("abwehr").innerHTML=`<p class="muted">Der Spielbericht nennt die Torhüterin nicht. Gezählt wird je Team, wie viele gegnerische 7m gehalten oder verworfen wurden (inkl. Pfosten/vorbei).</p>`+
+  table("ab",[["t","Team",{f:r=>`<span class="nm">${esc(TN[r.t])}</span>`,v:r=>TN[r.t]}],["sp","Sp.",{n:1,c:"p3"}],["ag","7m gegen",{n:1,f:r=>`${r.agt}/${r.ag}`,v:r=>r.ag}],["hv","gehalten",{n:1,c:"p2"}],["aq","Abwehr",{n:1,f:r=>quote(r.aq)}],["oq","eigene Quote",{n:1,c:"p2",f:r=>quote(r.oq)}]],d,{sort:"aq"})+
+  `<h2>Details</h2><div class="bar-row"><label>Team ${teamSel("abT",t)}</label></div><div class="grid2"><div><h3>Gegnerische 7m pro Spiel</h3>${table("abg",[["d","Datum",{f:r=>dd(r.g.d),v:r=>r.g.d}],["o","Gegner",{f:r=>esc(TN[r.g.h===t?r.g.a:r.g.h])}],["a","Versuche",{n:1}],["x","Tore",{n:1}],["h","gehalten",{n:1,f:r=>r.a-r.x,v:r=>r.a-r.x}]],pg,{row:r=>`class="click" data-gid="${r.g.id}"`})}</div>
+  <div><h3>Gehaltene / verworfene 7m</h3><ul class="vl">${miss.map(e=>{const g=IX.G[e[0]];return `<li style="grid-template-columns:3.6em 3.3em minmax(0,1fr)"><span>${dd(g.d)}</span><span>${String(Math.floor(e[1]/60)).padStart(2,"0")}:${String(e[1]%60).padStart(2,"0")}</span><span>${esc(e[7].replace(/^7m, KEIN Tor durch /,""))}</span></li>`}).join("")||`<li class="muted">Keine.</li>`}</ul></div></div>`;
+}
+
+const R={torschuetzinnen:renderScorers,siebenmeter:renderSeven,team:renderTeam,vergleich:renderH2H,spielerin:renderPlayer,strafen:renderPen,tabelle:renderTable,abwehr:renderAbwehr};
+function show(){
+  let id=location.hash.slice(1);if(!R[id])id=R[state.sel.tab]?state.sel.tab:"torschuetzinnen";setSel("tab",id);
+  TABS.forEach(([t])=>{$(t).hidden=t!==id;$("tab-"+t).classList.toggle("on",t===id)});
+  CH.length=0;$("tip").style.display="none";R[id]();const a=$("tab-"+id),w=$("tabs");if(a.offsetLeft<w.scrollLeft||a.offsetLeft+a.offsetWidth>w.scrollLeft+w.clientWidth)w.scrollLeft=a.offsetLeft-16;
+}
+const setSel=(k,v)=>{state.sel[k]=v;store.set("sel",state.sel)};
+function go(tab){if(location.hash==="#"+tab)show();else location.hash=tab;window.scrollTo({top:0})}
+
+document.addEventListener("change",e=>{
+  const id=e.target.id,v=e.target.value;if(!id)return;
+  if(id==="lgSel")setLeague(v);else if(id==="tmT"){setSel("tmT",v);setSel("tmG",0)}else if(id==="plT"){setSel("plT",v);setSel("pid",0)}else if(id==="plP")setSel("pid",v);else setSel(id,v);
+  show();
+});
+document.addEventListener("input",e=>{if(e.target.id==="tsQ"){setSel("tsQ",e.target.value);renderScorers();const i=$("tsQ");i.focus();i.setSelectionRange(i.value.length,i.value.length)}});
+document.addEventListener("click",e=>{
+  const fa=e.target.closest("[data-fold]");
+  if(fa){document.querySelectorAll("details.fold").forEach(d=>d.open=fa.dataset.fold==="1");return}
+  const th=e.target.closest("th[data-t]");
+  if(th){const t=th.dataset.t,k=th.dataset.k,cur=state.sort[t];state.sort[t]={k,asc:cur&&cur.k===k?!cur.asc:false};show();return}
+  const b=e.target.closest("button");
+  if(b){const m={smT0:["smMode","t"],smQ0:["smMode","q"],gF0:["gF",0],gF1:["gF",1],hmS:["hm","s"],hmL:["hm","l"],hmA:["hm","a"]}[b.id];if(m){setSel(m[0],m[1]);if(b.id.startsWith("sm"))setSel("smMin",m[1]==="q"?5:1);show()}return}
+  const pr=e.target.closest("tr[data-pid]");
+  if(pr){setSel("pid",+pr.dataset.pid);go("spielerin");return}
+  const gr=e.target.closest("[data-gid]");
+  if(gr){state.gid=+gr.dataset.gid;if(location.hash!=="#tabelle"){location.hash="tabelle";setTimeout(()=>showGame(state.gid),50)}else showGame(state.gid)}
+});
+addEventListener("hashchange",show);
+
+$("tabs").innerHTML=TABS.map(([id,l])=>`<a href="#${id}" id="tab-${id}">${l}</a>`).join("");
+window.HB={profile,roster,summary,seasonPairs,encounters,strengthTrend,get L(){return L}};
+const TEAMKEYS=["tsT","smT","ha","hb","plT","gT","abT","tmT","tmG"];
+function header(){
+  const played=L.games.filter(g=>g.hg!=null),goals=played.reduce((s,g)=>s+g.hg+g.ag,0);
+  const sm=L.players.reduce((s,p)=>s+p.sm,0),sma=L.players.reduce((s,p)=>s+p.sma,0);
+  const up=(L.updated||D.generated||"").replace("T"," ").slice(0,16);
+  $("title").textContent=L.name;
+  $("stand").textContent=`Saison ${L.season} · ${L.nReports} Spielberichte · Stand ${up.slice(8,10)}.${up.slice(5,7)}.${up.slice(0,4)} ${up.slice(11)}`;
+  $("lgwrap").innerHTML=D.leagues.length>1?`<select id="lgSel" class="lgsel" aria-label="Liga und Saison">${D.leagues.map(l=>opt(l.id,`${l.name} · ${l.season}`,L.id)).join("")}</select>`:"";
+  $("kpis").innerHTML=[[played.length+"/"+L.nGames,"Spiele"],[nf(goals),"Tore"],[nf(goals/Math.max(1,played.length),1),"Tore je Spiel"],[pct(sm/sma*100),"7m-Quote Liga"]].map(([v,l])=>`<div class="kpi"><span class="fig-n">${v}</span><span class="lb">${l}</span></div>`).join("");
+}
+/* Liga wird per Name+Saison gemerkt (bleibt gueltig, auch wenn sich interne Nummern aendern) */
+const lgKey=l=>l.name+"|"+l.season;
+function setLeague(id,keepPid){
+  const lg=D.leagues.find(x=>x.id===+id)||D.leagues[0];if(lg===L)return;
+  if(L){TEAMKEYS.forEach(k=>delete state.sel[k]);if(!keepPid)delete state.sel.pid;state.sort={}}
+  L=lg;setSel("lg",lg.id);setSel("lgk",lgKey(lg));header();
+}
+fetch("data.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  D=d;D.leagues.sort((x,y)=>x.season<y.season?1:x.season>y.season?-1:x.name<y.name?-1:1);
+  D.leagues.forEach(lg=>{lg.teams.forEach(t=>{TN[t.id]=t.n;IX.LG[t.id]=lg});lg.players.forEach(p=>PL[p.id]=p);
+    lg.games.forEach(g=>IX.G[g.id]={...g,lg});lg.apps.forEach(a=>(IX.AP[a[1]]??=[]).push(a));lg.ev.forEach(e=>(IX.EV[e[0]]??=[]).push(e));(lg.ph||[]).forEach(x=>(IX.PH[x[0]]??=[]).push(x))});
+  L=D.leagues.find(x=>lgKey(x)===state.sel.lgk)||D.leagues.find(x=>x.id===+state.sel.lg)||D.leagues[0];setSel("lg",L.id);setSel("lgk",lgKey(L));header();
+  show();
+}).catch(err=>{$("stand").textContent="Daten konnten nicht geladen werden ("+err.message+").";});
+}
+</script>
+</body>

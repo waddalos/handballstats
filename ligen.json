@@ -1,0 +1,26 @@
+{
+  "_hinweis": "Weitere Ligen hier ergaenzen. og = ogId, cl = lId aus dem BWHV-Link (…#/league?ogId=216&lId=161206). 'aktiv': false ueberspringt eine Liga beim Aktualisieren. Vorsaison-Ligen dienen v. a. fuer die direkten Begegnungen im Head-to-Head (Teams werden ueber den Namen zugeordnet).",
+  "ligen": [
+    {
+      "name": "Frauen-Oberliga Staffel 1",
+      "saison": "2026/2027",
+      "og": 216,
+      "cl": 161206,
+      "aktiv": true
+    },
+    {
+      "name": "Frauen-Oberliga Staffel 2",
+      "saison": "2025/2026",
+      "og": 216,
+      "cl": 146331,
+      "aktiv": true
+    },
+    {
+      "name": "Frauen-Verbandsliga Staffel 2",
+      "saison": "2025/2026",
+      "og": 216,
+      "cl": 146341,
+      "aktiv": true
+    }
+  ]
+}

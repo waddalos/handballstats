@@ -1,0 +1,15 @@
+# Portables Python (wird von 1_Setup.bat auf jedem PC neu eingerichtet)
+python/
+
+# Lokale Dateien
+data/berichte/
+data/*.log
+data/*backup*.db
+data/*.db-journal
+*.pdf
+__pycache__/
+*.pyc
+.claude/
+
+# Nur fuer das claude.ai-Artefakt
+webapp/artifact.json

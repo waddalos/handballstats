@@ -1,0 +1,85 @@
+# Taegliche Aktualisierung der Handball-Datenbank und Veroeffentlichung der WebApp (GitHub Pages).
+#
+# - Jede Nacht: neue Spielberichte der aktuellen Saison laden, WebApp-Daten exportieren,
+#   Datenbank + data.json ins Repository zurueckspeichern, Seite neu veroeffentlichen.
+# - Manuell: Reiter "Actions" -> "Daten aktualisieren" -> "Run workflow".
+# - Nach einem Push vom PC (z. B. nach dem Zusammenfuehren von Spielerinnen) wird nur die Seite
+#   neu veroeffentlicht.
+name: Daten aktualisieren
+
+on:
+  schedule:
+    - cron: "30 3 * * *"    # taeglich 03:30 UTC (04:30/05:30 Uhr deutscher Zeit)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["webapp/**", "data/handball.db"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daten
+  cancel-in-progress: false
+
+env:
+  TZ: Europe/Berlin
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  update:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: app/requirements-update.txt
+      - run: pip install -r app/requirements-update.txt
+      - name: Aktualisieren, exportieren, speichern
+        run: |
+          git config user.name "handballstats-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            # update.py schreibt changed=1/0: nur bei neuen Spielen/Ergebnissen/Berichten speichern
+            export GITHUB_OUTPUT="$RUNNER_TEMP/update_$attempt"
+            python app/update.py
+            if ! grep -q "changed=1" "$GITHUB_OUTPUT" && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+              echo "Keine neuen Daten - nichts zu speichern."; exit 0
+            fi
+            python app/export_web.py
+            git add data/handball.db webapp/data.json
+            if git diff --cached --quiet; then echo "Keine neuen Daten."; exit 0; fi
+            git commit -q -m "Daten aktualisiert $(date '+%d.%m.%Y %H:%M')"
+            if git push; then exit 0; fi
+            # Zwischenzeitlich wurde vom PC gepusht: dessen Stand uebernehmen (enthaelt z. B.
+            # zusammengefuehrte Spielerinnen) und die Aktualisierung darauf wiederholen.
+            echo "Push abgelehnt - uebernehme neuesten Stand und wiederhole."
+            git fetch -q origin main && git reset -q --hard origin/main
+          done
+          exit 1
+
+  pages:
+    needs: update
+    if: always() && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Seite zusammenstellen
+        run: mkdir _site && cp webapp/index.html webapp/data.json _site/ && touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
