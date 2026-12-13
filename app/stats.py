@@ -80,6 +80,29 @@ def _nums(items):
     return ", ".join(sorted({x.strip() for x in items if x and x.strip()}, key=lambda x: (len(x), x)))
 
 
+def min_nr(s):
+    """Kleinste Trikotnummer aus "4, 13" (numerisch), None wenn keine."""
+    nums = [int(x) for x in str(s or "").replace(" ", "").split(",") if x.isdigit()]
+    return min(nums) if nums else None
+
+
+def kader_csv(con, league_id, team_a, team_b):
+    """Kaderlisten zweier Teams (Saison der Liga) fuer den Hallensprecher: Nr + Name je Team,
+    nach Nummer sortiert, nebeneinander. Liefert CSV-Bytes (Semikolon, UTF-8 mit BOM fuer Excel)."""
+    ps = merge_by_name(player_stats(con, league_id))
+    names = dict(con.execute("SELECT id, name FROM teams WHERE id IN (?, ?)", (team_a, team_b)).fetchall())
+    cols = {}
+    for t in (team_a, team_b):
+        d = ps[(ps.team_id == t) & ~ps.Name.str.startswith("Unbekannt")].copy()
+        d["Nr"] = d.Nummern.map(min_nr)
+        d = d.sort_values(["Nr", "Name"], na_position="last")
+        cols[f"Nummer {names[t]}"] = [("" if pd.isna(x) else str(int(x))) for x in d.Nr]
+        cols[f"Name {names[t]}"] = list(d.Name)
+    n = max(len(v) for v in cols.values())
+    out = pd.DataFrame({k: v + [""] * (n - len(v)) for k, v in cols.items()})
+    return out.to_csv(index=False, sep=";", lineterminator="\r\n").encode("utf-8-sig")
+
+
 def _derive(df):
     df["7m Fehlwürfe"] = df["7m Versuche"] - df["7m Tore"]
     df["7m Treffer/Versuche"] = df.apply(

@@ -9,7 +9,11 @@ name: Daten aktualisieren
 
 on:
   schedule:
-    - cron: "30 3 * * 0,1"  # Sonntag + Montag 03:30 UTC (04:30 Winterzeit / 05:30 Sommerzeit)
+    # Sonntag + Montag 03:17 UTC (04:17 Winterzeit / 05:17 Sommerzeit). Ungerade Minute, weil GitHub
+    # geplante Laeufe zur vollen/halben Stunde bei hoher Last verwirft. Zweiter Termin als Ersatz:
+    # er speichert nur, wenn es tatsaechlich neue Daten gibt.
+    - cron: "17 3 * * 0,1"
+    - cron: "47 6 * * 0,1"
   workflow_dispatch:
   push:
     branches: [main]

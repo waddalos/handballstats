@@ -198,7 +198,8 @@ def roster_table(ps, height=None):
         st.caption("Keine Spielerinnen.")
         return
     t = S.scorer_table(ps)
-    show_df(t[["Platz", "Nummern", "Name", "Spiele", "Tore", "Feldtore", "7m Treffer/Versuche", "7m Quote %",
+    t["Nr"] = t.Nummern.map(S.min_nr).astype("Int64")  # numerisch sortierbar (kleinste Nummer)
+    show_df(t[["Platz", "Nr", "Name", "Spiele", "Tore", "Feldtore", "7m Treffer/Versuche", "7m Quote %",
                "Tore Überzahl", "Tore Unterzahl", "Verwarnungen", "2-Min", "Disq", "Tore/Spiel"]],
             height=height, **{"7m Quote %": QUOTE_COL,
                               "Tore/Spiel": st.column_config.NumberColumn(format="%.2f")})
@@ -310,6 +311,10 @@ with T_H2H:
                     key="h2h_mode")
     if a == b:
         st.warning("Bitte zwei verschiedene Teams wählen.")
+    else:
+        st.download_button("⬇ Kaderlisten als CSV (Hallensprecher)", S.kader_csv(con, league_id, a, b),
+                           f"Kader_{team_names[a]}_{team_names[b]}.csv".replace(" ", "_"), "text/csv",
+                           help="Nummer und Name beider Teams (aktuelle Saison), nach Trikotnummer sortiert")
     na, nb = team_names[a], team_names[b]
     enc = S.encounters(con, a, b) if a != b else pd.DataFrame()
     ready = a != b

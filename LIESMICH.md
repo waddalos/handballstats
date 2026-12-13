@@ -112,7 +112,7 @@ nicht mehr; die Datenpflege (Aktualisieren, Spielerinnen zusammenführen, Export
 
 Der Ordner ist ein Git-Repository und mit GitHub verbunden (öffentlich).
 
-- **Sonntag und Montag früh** (ca. 4:30 Uhr, im Sommer 5:30 Uhr; GitHub startet oft etwas später) lädt GitHub neue Spielberichte der aktuellen Saison, speichert die Datenbank
+- **Sonntag und Montag früh** (ca. 4:15 Uhr, im Sommer 5:15 Uhr, mit Ersatzlauf ca. 7:45/8:45 Uhr; GitHub startet oft etwas später und lässt geplante Läufe bei Überlastung gelegentlich ausfallen) lädt GitHub neue Spielberichte der aktuellen Saison, speichert die Datenbank
   im Repository und veröffentlicht die WebApp auf **GitHub Pages** neu – ohne dass der PC laufen muss.
   Gespeichert wird nur, wenn es wirklich neue Spiele, Ergebnisse oder Berichte gibt.
 - Sofort aktualisieren: auf GitHub *Actions → Daten aktualisieren → Run workflow*.

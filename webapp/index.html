@@ -40,6 +40,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);b
 select:focus-visible,input:focus-visible,button:focus-visible,nav a:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{font:inherit;font-weight:600;border:0;background:var(--bg);color:var(--mut);padding:0 14px;min-height:44px;cursor:pointer}
+.dl{font:inherit;font-weight:600;border:1px solid var(--blue);background:var(--bg);color:var(--blue);border-radius:8px;padding:0 14px;min-height:44px;cursor:pointer}
 .seg button.on{background:var(--band);color:#fff}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -138,10 +139,11 @@ function table(id,cols,data,o={}){
   const st=state.sort[id]||{k:o.sort,asc:false};
   const col=cols.find(c=>c[0]===st.k);
   if(col){const v=col[2]?.v||(r=>r[col[0]]);data=[...data].sort((a,b)=>{const x=v(a),y=v(b);const r=(x??-1e9)>(y??-1e9)?1:(x??-1e9)<(y??-1e9)?-1:0;return st.asc?r:-r})}
-  const th=cols.map(c=>`<th data-t="${id}" data-k="${c[0]}" class="${c[2]?.n?"n ":""}${c[2]?.c||""}${st.k===c[0]?" s"+(st.asc?" asc":""):""}">${esc(c[1])}</th>`).join("");
+  const th=cols.map(c=>`<th data-t="${id}" data-k="${c[0]}" class="${c[2]?.n?"n ":""}${c[2]?.c||""}${st.k===c[0]?" s"+(st.asc?" asc":""):""}"${c[2]?.up?' data-a="1"':""}>${esc(c[1])}</th>`).join("");
   const tr=data.map((r,i)=>`<tr${o.row?" "+o.row(r):""}>${cols.map(c=>`<td class="${c[2]?.n?"n ":""}${c[2]?.c||""}">${c[2]?.f?c[2].f(r,i):esc(r[c[0]])}</td>`).join("")}</tr>`).join("");
   return `<div class="scroll"><table>${o.nohead?"":`<thead><tr>${th}</tr></thead>`}<tbody>${tr||`<tr><td colspan="${cols.length}" class="muted">Keine Einträge.</td></tr>`}</tbody></table></div>`;
 }
+const minNr=v=>{const a=String(v??"").split(",").map(x=>parseInt(x,10)).filter(x=>!isNaN(x));return a.length?Math.min(...a):null};
 const rank=(data,key)=>{let last=null,r=0;return data.map((x,i)=>{if(x[key]!==last){r=i+1;last=x[key]}return {...x,rk:r}})};
 const pRow=r=>`class="click" data-pid="${r.id}"`;
 const nameCell=r=>`<span class="nm">${esc(r.n)}</span><span class="sub">${esc(TN[r.t])} · #${esc(r.nr)}</span>`;
@@ -299,7 +301,7 @@ const figBox=list=>`<div class="figs">${list.map(([v,l])=>`<div><span class="fig
 const kvTable=(id,S)=>table(id,[["k","Kennzahl"],["v","Wert",{n:1,f:r=>r.v}]],S.map(([k,v])=>({k,v:fmtSum(k,v)})),{});
 function rosterTable(id,ros,o={}){
   const d=rank([...ros].sort((a,b)=>b.g-a.g||a.sp-b.sp),"g"),mx=Math.max(1,...d.map(p=>p.g));
-  return table(id,[["rk","#",{n:1}],["nr","Nr",{n:1,c:"p3"}],["n","Name",{f:r=>`<span class="nm">${esc(r.n)}</span>${o.sub?`<span class="sub">#${esc(r.nr)} · ${r.sp} Sp.</span>`:""}`,v:r=>r.n}],
+  return table(id,[["rk","#",{n:1}],["nr","Nr",{n:1,c:"p3",v:r=>minNr(r.nr),up:1}],["n","Name",{f:r=>`<span class="nm">${esc(r.n)}</span>${o.sub?`<span class="sub">#${esc(r.nr)} · ${r.sp} Sp.</span>`:""}`,v:r=>r.n}],
     ["sp","Sp.",{n:1,c:o.sub?"p2":"p3"}],["g","Tore",{f:r=>goalBar(r,mx)}],["fg","Feld",{n:1,c:"p2"}],["sm","7m T/V",{n:1,f:r=>r.sma?`${r.sm}/${r.sma}`:"–"}],
     ["q","Quote",{n:1,c:"p2",f:r=>quote(q7(r)),v:q7}],["ue","Ü",{n:1,c:"p2"}],["un","U",{n:1,c:"p2"}],["z","2-Min",{n:1}],["v","Verw.",{n:1,c:"p3"}],["d","Disq.",{n:1,c:"p3"}],
     ["avg","Ø",{n:1,c:"p3",f:r=>nf(r.g/r.sp,2),v:r=>r.g/r.sp}]],d,{row:pRow,sort:o.sort});
@@ -358,7 +360,8 @@ function renderH2H(){
   <div class="seg" role="group" aria-label="Datenbasis">${[["hmS","s","Saison"],["hmL","l","Letzte Begegnung"],["hmA","a","Alle Begegnungen"]].map(([id,m,l])=>`<button id="${id}" class="${mode===m?"on":""}">${l}</button>`).join("")}</div></div>`;
   if(a===b){$("vergleich").innerHTML=h+`<p class="warn">Bitte zwei verschiedene Teams wählen.</p>`;return}
   const enc=encounters(a,b);
-  h+=`<div class="vs"><h2 class="ca">${esc(TN[a])}</h2><span class="muted">gegen</span><h2 class="cb">${esc(TN[b])}</h2></div>`;
+  h+=`<div class="vs"><h2 class="ca">${esc(TN[a])}</h2><span class="muted">gegen</span><h2 class="cb">${esc(TN[b])}</h2></div>
+  <div class="bar-row"><button id="kaderCsv" class="dl" data-a="${a}" data-b="${b}">⬇ Kaderlisten als CSV (Hallensprecher)</button></div>`;
   let pa,pb,sel=null;
   if(mode==="s"){pa=seasonPairs(a);pb=seasonPairs(b)}
   else if(!enc.length){$("vergleich").innerHTML=h+`<p class="warn">${esc(TN[a])} und ${esc(TN[b])} sind in den gespeicherten Daten (alle Saisons) noch nicht aufeinandergetroffen.</p>`;return}
@@ -407,7 +410,7 @@ function renderPlayer(){
   const mx=Math.max(1,...ga.map(x=>x[3])),ms=Math.max(1,...seg);
   h+=`<div class="vs"><h2>${esc(p.n)}</h2><span class="muted">${esc(TN[p.t])} · Nummer ${esc(p.nr)}${p.al.length?" · auch geführt als "+p.al.map(esc).join(", "):""}</span></div>
   <div class="figs">${[[p.sp,"Spiele"],[p.g,`Tore · Platz ${gr}`],[nf(p.g/p.sp,2),"Tore pro Spiel"],[p.sma?`${p.sm}/${p.sma}`:"–","7m Treffer/Versuche"],[pct(q7(p)),"7m-Quote"],[`${p.ue} / ${p.un}`,"Tore Über- / Unterzahl"],[`${p.z} / ${p.v} / ${p.d}`,"2-Min / Verw. / Disq."]].map(([v,l])=>`<div><span class="fig-n">${v}</span><span class="lb">${l}</span></div>`).join("")}</div>
-  <div class="grid2"><div>${table("pg",[["d","Datum",{f:r=>dd(r.g.d),v:r=>r.g.d}],["o","Gegner",{f:r=>{const home=r.g.h===p.t;return `${esc(TN[home?r.g.a:r.g.h])}<span class="sub">${home?"Heim":"Auswärts"} · ${r.g.hg}:${r.g.ag}</span>`}}],["nr","Nr",{n:1,c:"p3",f:r=>esc(r[2])}],["t","Tore",{n:1,f:r=>`<span class="gb" style="min-width:80px"><i><b style="width:${(r[3]-r[4])/mx*100}%"></b><b style="width:${r[4]/mx*100}%"></b></i><em>${r[3]}</em></span>`,v:r=>r[3]}],["s","7m",{n:1,f:r=>r[5]?`${r[4]}/${r[5]}`:"–",v:r=>r[4]}],["z","2-Min",{n:1,c:"p2",f:r=>r[7]||"",v:r=>r[7]}]],ga,{row:r=>`class="click" data-gid="${r[1]}"`})}</div>
+  <div class="grid2"><div>${table("pg",[["d","Datum",{f:r=>dd(r.g.d),v:r=>r.g.d}],["o","Gegner",{f:r=>{const home=r.g.h===p.t;return `${esc(TN[home?r.g.a:r.g.h])}<span class="sub">${home?"Heim":"Auswärts"} · ${r.g.hg}:${r.g.ag}</span>`}}],["nr","Nr",{n:1,c:"p3",f:r=>esc(r[2]),v:r=>minNr(r[2]),up:1}],["t","Tore",{n:1,f:r=>`<span class="gb" style="min-width:80px"><i><b style="width:${(r[3]-r[4])/mx*100}%"></b><b style="width:${r[4]/mx*100}%"></b></i><em>${r[3]}</em></span>`,v:r=>r[3]}],["s","7m",{n:1,f:r=>r[5]?`${r[4]}/${r[5]}`:"–",v:r=>r[4]}],["z","2-Min",{n:1,c:"p2",f:r=>r[7]||"",v:r=>r[7]}]],ga,{row:r=>`class="click" data-gid="${r[1]}"`})}</div>
   <div class="card segs"><h3>Tore je 10 Minuten</h3>${["0–10","10–20","20–30","30–40","40–50","50–60"].map((l,i)=>`<div class="r"><span>${l}</span><i style="width:${seg[i]/ms*100}%;background:var(--blue)"></i><span class="n">${seg[i]}</span></div>`).join("")}</div></div>`;
   $("spielerin").innerHTML=h;
 }
@@ -439,7 +442,7 @@ function renderTable(){
 function showGame(gid,scroll=true){
   const g=IX.G[gid];if(!g||!g.rep)return;
   const ro=t=>(IX.AP[gid]||[]).filter(x=>PL[x[0]]?.t===t).sort((x,y)=>(+x[2]||99)-(+y[2]||99)).map(x=>({id:x[0],nr:x[2],n:PL[x[0]].n,g:x[3],s:x[5]?`${x[4]}/${x[5]}`:"",z:x[7]||"",d:x[8]||""}));
-  const cols=[["nr","Nr",{n:1}],["n","Name",{f:r=>`<span class="nm">${esc(r.n)}</span>`}],["g","Tore",{n:1}],["s","7m",{n:1}],["z","2'",{n:1}]];
+  const cols=[["nr","Nr",{n:1,v:r=>minNr(r.nr),up:1}],["n","Name",{f:r=>`<span class="nm">${esc(r.n)}</span>`}],["g","Tore",{n:1}],["s","7m",{n:1}],["z","2'",{n:1}]];
   const ev=IX.EV[gid]||[];
   const el=$("gd");el.innerHTML=`<h2>${esc(TN[g.h])} – ${esc(TN[g.a])} ${g.hg}:${g.ag}</h2><p class="muted">${dd(g.d)} ${esc(g.ti||"")} · Spiel ${esc(g.no)} · ${esc(g.halle||"")}${g.zu?" · "+g.zu+" Zuschauer":""} · Halbzeit ${g.hh}:${g.ah}${g.lg!==L?` · <span class="old">${esc(g.lg.name)} ${esc(g.lg.season)}</span>`:""}</p>${g.w?`<p class="warn">${esc(g.w)}</p>`:""}
   <div class="grid2"><div><h3>${esc(TN[g.h])}</h3>${table("rh",cols,ro(g.h),{row:pRow})}<h3 style="margin-top:16px">${esc(TN[g.a])}</h3>${table("ra",cols,ro(g.a),{row:pRow})}</div>
@@ -477,8 +480,9 @@ document.addEventListener("click",e=>{
   const fa=e.target.closest("[data-fold]");
   if(fa){document.querySelectorAll("details.fold").forEach(d=>d.open=fa.dataset.fold==="1");return}
   const th=e.target.closest("th[data-t]");
-  if(th){const t=th.dataset.t,k=th.dataset.k,cur=state.sort[t];state.sort[t]={k,asc:cur&&cur.k===k?!cur.asc:false};show();return}
+  if(th){const t=th.dataset.t,k=th.dataset.k,cur=state.sort[t];state.sort[t]={k,asc:cur&&cur.k===k?!cur.asc:th.dataset.a==="1"};show();return}
   const b=e.target.closest("button");
+  if(b&&b.id==="kaderCsv"){kaderCsv(+b.dataset.a,+b.dataset.b);return}
   if(b){const m={smT0:["smMode","t"],smQ0:["smMode","q"],gF0:["gF",0],gF1:["gF",1],hmS:["hm","s"],hmL:["hm","l"],hmA:["hm","a"]}[b.id];if(m){setSel(m[0],m[1]);if(b.id.startsWith("sm"))setSel("smMin",m[1]==="q"?5:1);show()}return}
   const pr=e.target.closest("tr[data-pid]");
   if(pr){setSel("pid",+pr.dataset.pid);go("spielerin");return}
@@ -489,6 +493,21 @@ addEventListener("hashchange",show);
 
 $("tabs").innerHTML=TABS.map(([id,l])=>`<a href="#${id}" id="tab-${id}">${l}</a>`).join("");
 window.HB={profile,roster,summary,seasonPairs,encounters,strengthTrend,get L(){return L}};
+/* Kaderlisten beider Teams (aktuelle Saison) fuer den Hallensprecher: Nr + Name, nach Nummer sortiert */
+function kaderList(t){
+  const m={};L.players.filter(p=>p.t===t&&!/^Unbekannt/.test(p.n)).forEach(p=>{const k=p.n.toLowerCase(),nr=minNr(p.nr);
+    if(!m[k]||(nr!=null&&(m[k].nr==null||nr<m[k].nr)))m[k]={n:p.n,nr}});
+  return Object.values(m).sort((x,y)=>(x.nr??999)-(y.nr??999)||x.n.localeCompare(y.n,"de"));
+}
+function kaderCsv(a,b){
+  const A=kaderList(a),B=kaderList(b),q=v=>/[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;
+  const rows=[[`Nummer ${TN[a]}`,`Name ${TN[a]}`,`Nummer ${TN[b]}`,`Name ${TN[b]}`]];
+  for(let i=0;i<Math.max(A.length,B.length);i++)rows.push([A[i]?.nr??"",A[i]?.n??"",B[i]?.nr??"",B[i]?.n??""]);
+  const csv="\ufeff"+rows.map(r=>r.map(v=>q(String(v))).join(";")).join("\r\n")+"\r\n";
+  const fn=`Kader_${TN[a]}_${TN[b]}.csv`.replace(/[^\wäöüÄÖÜß.-]+/g,"_");
+  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),l=document.createElement("a");
+  l.href=u;l.download=fn;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
 const TEAMKEYS=["tsT","smT","ha","hb","plT","gT","abT","tmT","tmG"];
 function header(){
   const played=L.games.filter(g=>g.hg!=null),goals=played.reduce((s,g)=>s+g.hg+g.ag,0);
