@@ -1,4 +1,5 @@
 """Handballstatistik - lokale Auswertung (Streamlit). Start ueber 3_Auswertung_starten.bat"""
+import json
 import os
 import sys
 
@@ -47,16 +48,40 @@ PCT_COL = st.column_config.ProgressColumn(format="%.1f %%", min_value=0, max_val
 
 # ------------------------------------------------------------------ Sidebar
 lg = S.leagues(con)
+UI_FILE = os.path.join(DATA_DIR, "ui.json")
+
+
+def ui_get(key):
+    try:
+        with open(UI_FILE, encoding="utf-8") as f:
+            return json.load(f).get(key)
+    except (OSError, ValueError):
+        return None
+
+
+def ui_set(key, value):
+    try:
+        with open(UI_FILE, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    d[key] = value
+    with open(UI_FILE, "w", encoding="utf-8") as f:
+        json.dump(d, f)
+
+
 with st.sidebar:
     st.title("🤾‍♀️ Handballstatistik")
     if lg.empty:
         st.warning("Noch keine Daten. Bitte aktualisieren.")
         league_id = None
     else:
-        # neueste Saison zuerst; zuletzt gewaehlte Liga wird in der Datenbank gemerkt (meta: ui_liga)
+        # neueste Saison zuerst; zuletzt gewaehlte Liga wird lokal in data/ui.json gemerkt (nicht in der DB,
+        # damit das Umschalten keine Datenbank-Aenderung fuer GitHub erzeugt)
         lg = lg.sort_values(["season", "name"], ascending=[False, True])
         lg["season"] = lg["season"].fillna("")
-        saved = con.execute("SELECT value FROM meta WHERE key='ui_liga'").fetchone()
+        saved = (ui_get("liga"),) if ui_get("liga") else con.execute(
+            "SELECT value FROM meta WHERE key='ui_liga'").fetchone()
         saved_id = int(saved[0]) if saved and saved[0].isdigit() and int(saved[0]) in set(lg.id) else int(lg.id.iloc[0])
         saved_row = lg[lg.id == saved_id].iloc[0]
         # erst Saison, dann die Ligen dieser Saison
@@ -78,8 +103,7 @@ with st.sidebar:
         st.session_state["_sea_prev"] = season
         league_id = st.selectbox("Liga", ids, index=start, format_func=names.get, key=f"lg_sel_{season}")
         if not saved or saved[0] != str(league_id):
-            con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('ui_liga', ?)", (str(league_id),))
-            con.commit()
+            ui_set("liga", str(league_id))
         row = lg[lg.id == league_id].iloc[0]
         n_imp = con.execute("SELECT COUNT(*) FROM games WHERE league_id=? AND imported_at IS NOT NULL",
                             (league_id,)).fetchone()[0]

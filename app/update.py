@@ -7,12 +7,13 @@ Aufruf:  python update.py            -> nur neue Spiele
 import argparse
 import datetime as dt
 import os
+import shutil
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from common import PDF_DIR, DATA_DIR, connect, load_leagues, norm_name  # noqa: E402
+from common import DB_PATH, PDF_DIR, DATA_DIR, connect, load_leagues, norm_name  # noqa: E402
 import h4a  # noqa: E402
 from report_parser import parse_report  # noqa: E402
 
@@ -291,7 +292,8 @@ def games_fingerprint(con):
     h = hashlib.sha1()
     for row in con.execute("SELECT * FROM games ORDER BY id"):
         h.update(repr(tuple(row)).encode())
-    h.update(repr(con.execute("SELECT COUNT(*) FROM events").fetchone()[0]).encode())
+    for t in ("events", "strength_phases", "appearances", "players", "player_alias"):
+        h.update(repr(con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]).encode())
     return h.hexdigest()
 
 
@@ -322,6 +324,13 @@ def run_update(log=print, full=False, keep_pdfs=False, past=False):
     total_new = 0
     before = games_fingerprint(con)
     leagues = [lg for lg in load_leagues() if lg.get("aktiv", True)]
+    # Sicherung des unveraenderten Stands: gibt es nichts Neues, wird sie am Ende zurueckgelegt, damit die
+    # Datenbank-Datei byte-gleich bleibt (kein Git-Commit, keine Neuveroeffentlichung nur wegen Zeitstempeln)
+    finished_before = [season_finished(con, lg) for lg in leagues]
+    snapshot = DB_PATH[:-3] + "_backup_lauf.db"
+    con.close()
+    shutil.copyfile(DB_PATH, snapshot)
+    con = connect()
     current = max((lg.get("saison", "") for lg in leagues), default="")
     for lg in leagues:
         if not past and lg.get("saison", "") < current and season_finished(con, lg):
@@ -367,14 +376,21 @@ def run_update(log=print, full=False, keep_pdfs=False, past=False):
     con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('last_update', ?)",
                 (dt.datetime.now().isoformat(timespec="seconds"),))
     con.commit()
+    changed = games_fingerprint(con) != before
+    # Saison gerade abgeschlossen? Dann den Zeitstempel behalten (sonst wuerde sie weiter abgefragt).
+    finished_now = [season_finished(con, lg) for lg in leagues] != finished_before
     con.close()
-    changed = games_fingerprint(connect()) != before
-    log(f"Fertig. {total_new} Spielbericht(e) eingelesen." + ("" if changed else " Keine Änderungen."))
+    if changed or finished_now:
+        log(f"Fertig. {total_new} Spielbericht(e) eingelesen.")
+    else:
+        shutil.copyfile(snapshot, DB_PATH)
+        log("Fertig. Keine neuen Spiele, Ergebnisse oder Spielberichte - Datenbank unverändert.")
+    os.remove(snapshot)
     # Fuer die GitHub Action: nur bei echten Aenderungen speichern/veroeffentlichen
     out = os.environ.get("GITHUB_OUTPUT")
     if out:
         with open(out, "a", encoding="utf-8") as f:
-            f.write("changed=1\n" if changed else "changed=0\n")
+            f.write("changed=1\n" if changed or finished_now else "changed=0\n")
     return total_new
 
 

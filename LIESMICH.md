@@ -115,7 +115,9 @@ Der Ordner ist ein Git-Repository und mit GitHub verbunden (öffentlich).
 - **Sonntag und Montag früh** (ca. 4:15 Uhr, im Sommer 5:15 Uhr, mit Ersatzlauf ca. 7:45/8:45 Uhr; GitHub startet oft etwas später und lässt geplante Läufe bei Überlastung gelegentlich ausfallen) lädt GitHub neue Spielberichte der aktuellen Saison, speichert die Datenbank
   im Repository und veröffentlicht die WebApp auf **GitHub Pages** neu – ohne dass der PC laufen muss.
   Gespeichert wird nur, wenn es wirklich neue Spiele, Ergebnisse oder Berichte gibt.
-- Sofort aktualisieren: auf GitHub *Actions → Daten aktualisieren → Run workflow*.
+- Sofort aktualisieren: auf GitHub *Actions → Daten aktualisieren → Run workflow*. Auch dabei wird nur
+  gespeichert und veröffentlicht, wenn es neue Daten gibt; sonst endet der Lauf nach wenigen Sekunden.
+- Am PC gilt dasselbe: Ohne neue Spielberichte bleibt die Datenbank unverändert und es wird nichts hochgeladen.
 - **Am PC**: `2_Daten_aktualisieren.bat` holt zuerst den GitHub-Stand. Nach dem Zusammenführen von
   Spielerinnen `5_GitHub_abgleichen.bat` ausführen, damit die Zuordnung auch online gilt.
 - Bei gleichzeitigen Änderungen gewinnt der Stand vom PC (er enthält die Zuordnungen); fehlende Spiele

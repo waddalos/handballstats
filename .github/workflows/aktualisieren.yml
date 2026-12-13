@@ -1,5 +1,6 @@
 # Automatische Aktualisierung der Handball-Datenbank und Veroeffentlichung der WebApp (GitHub Pages).
 #
+# - Ohne neue Spiele/Ergebnisse/Berichte wird weder gespeichert noch veroeffentlicht.
 # - Sonntag + Montag frueh: neue Spielberichte der aktuellen Saison laden, WebApp-Daten exportieren,
 #   Datenbank + data.json ins Repository zurueckspeichern, Seite neu veroeffentlichen.
 # - Manuell: Reiter "Actions" -> "Daten aktualisieren" -> "Run workflow".
@@ -37,6 +38,8 @@ jobs:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      neu: ${{ steps.upd.outputs.neu }}
     steps:
       # actions/checkout unterstuetzt keine SHA-256-Repositories -> direkt klonen
       - name: Repository holen
@@ -48,21 +51,24 @@ jobs:
           cache-dependency-path: app/requirements-update.txt
       - run: pip install -r app/requirements-update.txt
       - name: Aktualisieren, exportieren, speichern
+        id: upd
         run: |
+          RESULT="$GITHUB_OUTPUT"
           git config user.name "handballstats-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3; do
             # update.py schreibt changed=1/0: nur bei neuen Spielen/Ergebnissen/Berichten speichern
             export GITHUB_OUTPUT="$RUNNER_TEMP/update_$attempt"
             python app/update.py
-            if ! grep -q "changed=1" "$GITHUB_OUTPUT" && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            # gilt auch fuer den manuellen Start: ohne neue Daten wird nichts gespeichert/veroeffentlicht
+            if ! grep -q "changed=1" "$GITHUB_OUTPUT"; then
               echo "Keine neuen Daten - nichts zu speichern."; exit 0
             fi
             python app/export_web.py
             git add data/handball.db webapp/data.json
             if git diff --cached --quiet; then echo "Keine neuen Daten."; exit 0; fi
             git commit -q -m "Daten aktualisiert $(date '+%d.%m.%Y %H:%M')"
-            if git push; then exit 0; fi
+            if git push; then echo "neu=1" >> "$RESULT"; exit 0; fi
             # Zwischenzeitlich wurde vom PC gepusht: dessen Stand uebernehmen (enthaelt z. B.
             # zusammengefuehrte Spielerinnen) und die Aktualisierung darauf wiederholen.
             echo "Push abgelehnt - uebernehme neuesten Stand und wiederhole."
@@ -72,7 +78,8 @@ jobs:
 
   pages:
     needs: update
-    if: always() && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    # nach einem Push vom PC immer; nach dem Abruf nur, wenn es neue Daten gab
+    if: always() && (needs.update.result == 'skipped' || (needs.update.result == 'success' && needs.update.outputs.neu == '1'))
     runs-on: ubuntu-latest
     environment:
       name: github-pages

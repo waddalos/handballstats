@@ -6,6 +6,7 @@ data/berichte/
 data/*.log
 data/*backup*.db
 data/*.db-journal
+data/ui.json
 *.pdf
 __pycache__/
 *.pyc

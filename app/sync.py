@@ -62,6 +62,10 @@ def holen():
 def senden():
     from datetime import datetime
     commit_data(f"Daten aktualisiert (PC) {datetime.now():%d.%m.%Y %H:%M}")
+    git("fetch", "-q", "origin", "main", check=False)
+    if git("rev-list", "--count", "origin/main..HEAD", check=False).stdout.strip() == "0":
+        print("Keine neuen Daten – nichts hochzuladen.")
+        return
     r = git("push", "-q", "origin", "HEAD:main", check=False)
     if r.returncode != 0:
         holen()

@@ -108,7 +108,10 @@ def export_league(con, lg):
 def main():
     con = connect()
     lgs = S.leagues(con)
-    data = {"generated": dt.datetime.now().isoformat(timespec="seconds"),
+    # Stand = letzte Aktualisierung der Daten (nicht der Exportzeitpunkt): gleiche Daten -> gleiche Datei,
+    # dadurch entsteht ohne neue Spiele kein Git-Commit und keine Neuveroeffentlichung
+    stamp = con.execute("SELECT value FROM meta WHERE key='last_update'").fetchone()
+    data = {"generated": stamp[0] if stamp else dt.datetime.now().isoformat(timespec="seconds"),
             "leagues": [export_league(con, r) for _, r in lgs.iterrows()]}
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
