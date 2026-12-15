@@ -34,7 +34,8 @@ Optionen für die Aktualisierung (in einer Eingabeaufforderung im Ordner):
   Hinweis; stammt die letzte Begegnung aus der Vorsaison, ist sie mit ⏮ markiert. Inhalt: Bilanz,
   Tore/Gegentore, Halbzeiten, Heim/Auswärts, Form, 7m-Quote und 7m-Abwehr, Über-/Unterzahl, Strafen,
   Tore je 10 Minuten, Torschützinnen, 7m-Schützinnen
-- **Spielerin** – Profil mit allen Spielen, Nummern, früheren Namen, Toren je Spiel und je Spielabschnitt
+- **Spielerin** – Profil mit allen Spielen, Nummern, früheren Namen; Saisonverlauf (Tore je Spiel,
+  umschaltbar Alle/Gesamt/Feld/7m, × = nicht im Spielbericht) und Tore je 10 Minuten als Liniendiagramme
 - **Strafen & Überzahl** – Verwarnungen, 2-Minuten, Disqualifikationen je Spielerin und Team; Tore und
   Gegentore in Über- und Unterzahl je Team. Berechnet aus dem Spielverlauf: jede 2-Minuten-Strafe (auch gegen
   Offizielle) und jede Disqualifikation schwächt das Team für 2 Minuten; zwei Strafen gegen dieselbe Person

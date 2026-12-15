@@ -212,6 +212,44 @@ def line_chart(df, names, colors, title=None, height=240):
     st.altair_chart(ch, width="stretch")
 
 
+COLOR_SUM = "#8a94a6"  # Gesamttore (neutral), Feld = COLOR_A, 7m = COLOR_B
+
+
+def player_season_chart(d, art, height=270):
+    """Tore je Spiel ueber die Saison. Luecke + x = Spielerin stand nicht im Spielbericht."""
+    if d.empty:
+        st.caption("Keine Spiele.")
+        return
+    allc = {"Gesamt": COLOR_SUM, "Feld": COLOR_A, "7m": COLOR_B}
+    names = list(allc) if art == "Alle" else [art]
+    order, avg_of = list(d.Spiel), "Gesamt" if art == "Alle" else art
+    long = d.melt(["Spiel", "Datum", "Gegner", "Ort", "Ergebnis", "7m T/V"], names, "Reihe", "Wert")
+    x = alt.X("Spiel:N", sort=order, scale=alt.Scale(domain=order), title=None,
+              axis=alt.Axis(labelAngle=0, labelOverlap=True))
+    y = alt.Y("Wert:Q", title=None, scale=alt.Scale(zero=True), axis=alt.Axis(tickMinStep=1, format="d"))
+    col = alt.Color("Reihe:N", scale=alt.Scale(domain=names, range=[allc[n] for n in names]),
+                    legend=alt.Legend(orient="top", title=None))
+    tip = ["Datum:N", "Gegner:N", "Ort:N", "Ergebnis:N", alt.Tooltip("Reihe:N", title="Torart"),
+           alt.Tooltip("Wert:Q", title="Tore"), alt.Tooltip("7m T/V:N", title="7m Treffer/Versuche")]
+    layers = []
+    for n in names:  # Gesamt zuerst und dicker, damit gleiche Werte (nur Feldtore) sichtbar bleiben
+        big = n == "Gesamt" and art == "Alle"
+        b = alt.Chart(long[long.Reihe == n]).encode(x=x, y=y, color=col)
+        layers += [b.mark_line(strokeWidth=6 if big else 2.5),
+                   b.transform_filter("isValid(datum.Wert)").mark_point(
+                       filled=True, size=130 if big else 60, opacity=1).encode(tooltip=tip)]
+    avg = d[avg_of].mean()
+    if pd.notna(avg):
+        layers.append(alt.Chart(pd.DataFrame({"Wert": [avg]})).mark_rule(color="gray", strokeDash=[7, 5]).encode(y=y))
+    miss = d[d.Gesamt.isna()].assign(Wert=0)
+    if len(miss):
+        layers.append(alt.Chart(miss).mark_text(text="×", dy=-7, color="gray", fontSize=14).encode(
+            x=x, y=y, tooltip=["Datum:N", "Gegner:N", "Ergebnis:N"]))
+    st.altair_chart(alt.layer(*layers).properties(height=height), width="stretch")
+    st.caption(f"Gestrichelt: Ø {avg_of} {fmt(round(avg, 1)) if pd.notna(avg) else '–'}" +
+               (" · × nicht im Spielbericht" if len(miss) else ""))
+
+
 def seg_chart(seg_df, names, colors, col):
     d = seg_df.rename(columns={"Team": "Reihe", col: "Wert"})[["Abschnitt", "Reihe", "Wert"]]
     line_chart(d, names, colors, title=f"{col} Ø", height=210)
@@ -440,23 +478,26 @@ with T_PL:
         m[3].metric("7m", f"{int(r['7m Tore'])}/{int(r['7m Versuche'])}")
         m[4].metric("7m-Quote", fmt(r["7m Quote %"], " %"))
         m[5].metric("2-Min / Verw. / Disq", f"{int(r['2-Min'])} / {int(r.Verwarnungen)} / {int(r.Disq)}")
-        pg = S.player_games(con, pid)
         c1, c2 = st.columns([3, 2])
-        with c1:
-            show_df(pg)
-        with c2:
-            pg["Spiel"] = pg["Datum"].str[5:] + " " + pg["Gegner"]
-            ch = alt.Chart(pg).mark_bar(color=COLOR_1, cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
-                x=alt.X("Spiel:N", sort=list(pg["Spiel"]), title=None),
-                y=alt.Y("Tore:Q"), tooltip=["Datum", "Gegner", "Tore", "7m Tore"]).properties(
-                height=230, title="Tore pro Spiel")
-            st.altair_chart(ch, width="stretch")
+        with c1.container(border=True):
+            st.markdown("**Saisonverlauf: Tore je Spiel**")
+            art = st.segmented_control("Torart", ["Alle", "Gesamt", "Feld", "7m"], default="Alle", key="pl_art",
+                                       label_visibility="collapsed") or "Alle"
+            player_season_chart(S.player_season(con, league_id, tp, pid), art)
+        with c2.container(border=True):
+            st.markdown("**Tore je 10 Minuten**")
+            st.caption("Alle Tore der Saison nach Spielminute")
             seg = S.player_goal_minutes(con, pid).reset_index()
             seg.columns = ["Abschnitt", "Tore"]
-            ch = alt.Chart(seg).mark_bar(color=COLOR_1, cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
-                x=alt.X("Abschnitt:N", sort=S.SEGMENTS, title="Spielminute"), y="Tore:Q",
-                tooltip=["Abschnitt", "Tore"]).properties(height=200, title="Tore je 10 Minuten (gesamt)")
-            st.altair_chart(ch, width="stretch")
+            base = alt.Chart(seg).encode(
+                x=alt.X("Abschnitt:N", sort=S.SEGMENTS, title=None, axis=alt.Axis(labelAngle=0)),
+                y=alt.Y("Tore:Q", title=None, scale=alt.Scale(zero=True), axis=alt.Axis(tickMinStep=1, format="d")),
+                tooltip=[alt.Tooltip("Abschnitt:N", title="Minute"), "Tore:Q"])
+            st.altair_chart((base.mark_line(color=COLOR_SUM, strokeWidth=3) +
+                             base.mark_point(color=COLOR_SUM, filled=True, size=80, opacity=1)
+                             ).properties(height=290), width="stretch")
+        st.markdown("**Spiele**")
+        show_df(S.player_games(con, pid))
 
 # ------------------------------------------------------------------ Strafen
 with T_PEN:

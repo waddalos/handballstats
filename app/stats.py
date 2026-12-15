@@ -147,6 +147,25 @@ def player_games(con, player_id):
         WHERE a.player_id = ? ORDER BY g.date""", (player_id,))
 
 
+def player_season(con, league_id, team_id, player_id):
+    """Alle Spiele des Teams mit Spielbericht, mit den Toren der Spielerin (leer = nicht im Spielbericht)."""
+    g = games(con, league_id)
+    g = g[g.imported_at.notna() & ((g.home_team_id == team_id) | (g.guest_team_id == team_id))]
+    home = g.home_team_id == team_id
+    out = pd.DataFrame({"game_id": g.game_id, "Datum": g.Datum.str[8:10] + "." + g.Datum.str[5:7] + ".",
+                        "Gegner": g.Gast.where(home, g.Heim), "Ort": home.map({True: "Heim", False: "Auswärts"}),
+                        "Ergebnis": g.Ergebnis})
+    pg = player_games(con, player_id)[["game_id", "Tore", "7m Tore", "7m Versuche"]]
+    out = out.merge(pg, on="game_id", how="left")
+    out["Gesamt"], out["7m"] = out["Tore"], out["7m Tore"]
+    out["Feld"] = out["Tore"] - out["7m Tore"]
+    out["7m T/V"] = [f"{int(t)}/{int(v)}" if pd.notna(v) and v else "–"
+                     for t, v in zip(out["7m Tore"], out["7m Versuche"])]
+    n = out.groupby("Datum").cumcount()  # zwei Spiele am selben Tag bleiben getrennte Punkte
+    out["Spiel"] = [d + " " * i for d, i in zip(out["Datum"], n)]
+    return out.drop(columns=["Tore", "7m Tore", "7m Versuche"])
+
+
 def player_goal_minutes(con, player_id):
     df = q(con, """SELECT game_sec, type FROM events WHERE player_id=? AND type IN ('GOAL','SM_GOAL')
                    AND game_sec IS NOT NULL""", (player_id,))
